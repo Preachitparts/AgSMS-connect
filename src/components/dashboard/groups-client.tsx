@@ -43,14 +43,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const groupSchema = z.object({
   name: z.string().min(2, "Group name must be at least 2 characters."),
+  color: z.string().min(1, "Please select a color."),
 });
 
 const assignMemberSchema = z.object({
   memberId: z.string().min(1, "Please select a member."),
 });
+
+const colors = [
+  { name: 'Red', value: 'bg-red-500' },
+  { name: 'Blue', value: 'bg-blue-500' },
+  { name: 'Green', value: 'bg-green-500' },
+  { name: 'Yellow', value: 'bg-yellow-500' },
+  { name: 'Purple', value: 'bg-purple-500' },
+  { name: 'Indigo', value: 'bg-indigo-500' },
+  { name: 'Pink', value: 'bg-pink-500' },
+  { name: 'Gray', value: 'bg-gray-500' },
+];
 
 export function GroupsClient() {
   const { toast } = useToast();
@@ -60,7 +73,7 @@ export function GroupsClient() {
 
   const form = useForm<z.infer<typeof groupSchema>>({
     resolver: zodResolver(groupSchema),
-    defaultValues: { name: "" },
+    defaultValues: { name: "", color: "" },
   });
 
   const assignMemberForm = useForm({
@@ -72,6 +85,7 @@ export function GroupsClient() {
     const newGroup: Group = {
       id: new Date().toISOString(),
       name: values.name,
+      color: values.color,
       memberIds: [],
     };
     setGroups([...groups, newGroup]);
@@ -144,6 +158,29 @@ export function GroupsClient() {
                     </FormItem>
                   )}
                 />
+                 <FormField
+                  control={form.control}
+                  name="color"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Group Color</FormLabel>
+                       <FormControl>
+                        <div className="flex flex-wrap gap-2">
+                          {colors.map(color => (
+                            <button
+                              type="button"
+                              key={color.value}
+                              className={cn("h-8 w-8 rounded-full border-2", color.value, field.value === color.value ? 'border-primary' : 'border-transparent')}
+                              onClick={() => field.onChange(color.value)}
+                              aria-label={color.name}
+                            />
+                          ))}
+                        </div>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 <DialogFooter>
                   <Button type="submit">Create Group</Button>
                 </DialogFooter>
@@ -166,26 +203,26 @@ export function GroupsClient() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {groups.map((group) => (
             <Card key={group.id} className="flex flex-col">
-              <CardHeader>
-                <CardTitle className="flex justify-between items-start">
-                  {group.name}
-                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
-                    onClick={() => handleDeleteGroup(group.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </CardTitle>
-                <CardDescription>{group.memberIds.length} members</CardDescription>
+              <CardHeader className={cn("flex-row items-start justify-between", group.color)}>
+                <div className="text-white">
+                  <CardTitle>{group.name}</CardTitle>
+                  <CardDescription className="text-white/80">{group.memberIds.length} members</CardDescription>
+                </div>
+                 <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-white/80 hover:text-white shrink-0"
+                  onClick={() => handleDeleteGroup(group.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </CardHeader>
-              <CardContent className="flex-grow space-y-2">
+              <CardContent className="flex-grow space-y-2 pt-6">
                  {group.memberIds.map((memberId) => {
                     const member = getMemberById(memberId);
                     return member ? (
                       <div key={memberId} className="flex items-center justify-between text-sm">
-                        <span>{member.name}</span>
+                        <span>{member.firstName} {member.lastName}</span>
                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveMember(group.id, memberId)}>
                             <X className="h-4 w-4" />
                         </Button>
@@ -227,7 +264,7 @@ export function GroupsClient() {
                                     .filter(m => !group.memberIds.includes(m.id))
                                     .map((member) => (
                                       <SelectItem key={member.id} value={member.id}>
-                                        {member.name} ({member.phone})
+                                        {member.firstName} {member.lastName} ({member.phone})
                                       </SelectItem>
                                   ))}
                                 </SelectContent>

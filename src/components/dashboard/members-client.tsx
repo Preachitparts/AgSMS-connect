@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import type { Member } from "@/lib/types";
+import type { Member, Group } from "@/lib/types";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -41,39 +41,85 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
 
 const memberSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters."),
+  firstName: z.string().min(2, "First name must be at least 2 characters."),
+  lastName: z.string().min(2, "Last name must be at least 2 characters."),
   phone: z.string().regex(/^\+?[1-9]\d{1,14}$/, "Please enter a valid phone number."),
+  dob_day: z.string().min(1),
+  dob_month: z.string().min(1),
+  dob_year: z.string().min(1),
+  location: z.string().min(2, "Location is required."),
+  groupId: z.string().optional(),
 });
+
+const years = Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i);
+const months = Array.from({ length: 12 }, (_, i) => i + 1);
+const days = Array.from({ length: 31 }, (_, i) => i + 1);
 
 export function MembersClient() {
   const { toast } = useToast();
   const [members, setMembers] = useLocalStorage<Member[]>("sms-members", []);
+  const [groups, setGroups] = useLocalStorage<Group[]>("sms-groups", []);
   const [isNewMemberDialogOpen, setIsNewMemberDialogOpen] = useState(false);
 
   const form = useForm<z.infer<typeof memberSchema>>({
     resolver: zodResolver(memberSchema),
-    defaultValues: { name: "", phone: "" },
+    defaultValues: { 
+      firstName: "", 
+      lastName: "", 
+      phone: "",
+      location: "",
+      groupId: "",
+    },
   });
 
   function handleCreateMember(values: z.infer<typeof memberSchema>) {
+    const dob = `${values.dob_year}-${String(values.dob_month).padStart(2, '0')}-${String(values.dob_day).padStart(2, '0')}`;
     const newMember: Member = {
       id: new Date().toISOString(),
-      name: values.name,
+      firstName: values.firstName,
+      lastName: values.lastName,
       phone: values.phone,
+      dob: dob,
+      location: values.location,
     };
-    setMembers([...members, newMember]);
-    toast({ title: "Member Added", description: `${values.name} has been added to your contacts.` });
+    
+    const updatedMembers = [...members, newMember];
+    setMembers(updatedMembers);
+
+    if (values.groupId) {
+        const updatedGroups = groups.map(g => {
+            if (g.id === values.groupId) {
+                return { ...g, memberIds: [...g.memberIds, newMember.id]};
+            }
+            return g;
+        });
+        setGroups(updatedGroups);
+    }
+
+    toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added.` });
     form.reset();
     setIsNewMemberDialogOpen(false);
   }
 
   function handleDeleteMember(memberId: string) {
-    // Also remove member from any groups they are in
-    // Note: This is a placeholder for a more robust solution where groups would also be updated.
-    // In this simple implementation, we just delete the member.
+    // Remove member from any groups they are in
+    const updatedGroups = groups.map(g => ({
+        ...g,
+        memberIds: g.memberIds.filter(id => id !== memberId)
+    }));
+    setGroups(updatedGroups);
+    
     setMembers(members.filter((m) => m.id !== memberId));
     toast({ title: "Member Deleted", description: "The contact has been deleted." });
   }
@@ -95,7 +141,7 @@ export function MembersClient() {
                 New Member
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle>Add New Member</DialogTitle>
                 <DialogDescription>
@@ -103,15 +149,28 @@ export function MembersClient() {
                 </DialogDescription>
               </DialogHeader>
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleCreateMember)} className="space-y-4">
+                <form onSubmit={form.handleSubmit(handleCreateMember)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
-                    name="name"
+                    name="firstName"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Full Name</FormLabel>
+                        <FormLabel>First Name</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g., John Doe" {...field} />
+                          <Input placeholder="John" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                   <FormField
+                    control={form.control}
+                    name="lastName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Last Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Doe" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -121,7 +180,7 @@ export function MembersClient() {
                     control={form.control}
                     name="phone"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="md:col-span-2">
                         <FormLabel>Phone Number</FormLabel>
                         <FormControl>
                           <Input placeholder="+233244000000" {...field} />
@@ -130,7 +189,91 @@ export function MembersClient() {
                       </FormItem>
                     )}
                   />
-                  <DialogFooter>
+                  <div className="md:col-span-2">
+                    <FormLabel>Date of Birth</FormLabel>
+                    <div className="grid grid-cols-3 gap-2 mt-2">
+                        <FormField
+                        control={form.control}
+                        name="dob_day"
+                        render={({ field }) => (
+                            <FormItem>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </FormItem>
+                        )}
+                        />
+                        <FormField
+                        control={form.control}
+                        name="dob_month"
+                        render={({ field }) => (
+                            <FormItem>
+                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {months.map(m => <SelectItem key={m} value={String(m)}>{format(new Date(2000, m - 1), 'MMMM')}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </FormItem>
+                        )}
+                        />
+                        <FormField
+                        control={form.control}
+                        name="dob_year"
+                        render={({ field }) => (
+                            <FormItem>
+                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </FormItem>
+                        )}
+                        />
+                    </div>
+                  </div>
+                   <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location</FormLabel>
+                        <FormControl>
+                          <Input placeholder="e.g., Accra" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                   <FormField
+                    control={form.control}
+                    name="groupId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Assign to Group</FormLabel>
+                         <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                                <SelectTrigger><SelectValue placeholder="Select a group (optional)" /></SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {groups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <DialogFooter className="md:col-span-2">
                     <Button type="submit">Add Member</Button>
                   </DialogFooter>
                 </form>
@@ -145,6 +288,8 @@ export function MembersClient() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Phone Number</TableHead>
+                <TableHead>Date of Birth</TableHead>
+                <TableHead>Location</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -152,8 +297,10 @@ export function MembersClient() {
               {members.length > 0 ? (
                 members.map((member) => (
                   <TableRow key={member.id}>
-                    <TableCell className="font-medium">{member.name}</TableCell>
+                    <TableCell className="font-medium">{member.firstName} {member.lastName}</TableCell>
                     <TableCell>{member.phone}</TableCell>
+                    <TableCell>{format(new Date(member.dob), "dd MMMM, yyyy")}</TableCell>
+                    <TableCell>{member.location}</TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"
@@ -168,7 +315,7 @@ export function MembersClient() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={3} className="h-24 text-center">
+                  <TableCell colSpan={5} className="h-24 text-center">
                     No members found.
                   </TableCell>
                 </TableRow>

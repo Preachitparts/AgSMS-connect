@@ -15,12 +15,16 @@ export interface Report {
 
 export interface Member {
   id: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   phone: string;
+  dob: string;
+  location: string;
 }
 
 export interface Group {
   id: string;
   name: string;
+  color: string;
   memberIds: string[];
 }
