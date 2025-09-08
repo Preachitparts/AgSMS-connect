@@ -20,31 +20,29 @@ export type SendSmsInput = z.infer<typeof SendSmsInputSchema>;
 async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
   try {
     const auth = Buffer.from(`${input.clientId}:${input.clientSecret}`).toString('base64');
-
-    // Hubtel bulk endpoint expects comma-separated numbers
     const recipients = input.to.join(',');
 
     const response = await fetch('https://smsc.hubtel.com/v1/messages/send', {
       method: 'POST',
       headers: {
         'Authorization': `Basic ${auth}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Type': 'application/json', // Corrected Content-Type
       },
-      body: new URLSearchParams({
+      body: JSON.stringify({ // Correctly stringify the JSON body
         From: input.from,
-        To: recipients, // ✅ bulk numbers
+        To: recipients,
         Content: input.content,
-      }).toString(),
+      }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`Hubtel API Error:`, errorText);
+      console.error(`Hubtel API Error (${response.status}):`, errorText);
       return false;
     }
 
     const result = await response.json();
-    console.log(`Message sent:`, result);
+    console.log(`Message sent successfully:`, result);
 
     return true;
   } catch (error) {
