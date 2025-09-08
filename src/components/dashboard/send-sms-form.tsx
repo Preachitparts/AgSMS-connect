@@ -92,25 +92,23 @@ export function SendSmsForm() {
     }
 
     setIsLoading(true);
-    // Mock API call
-    setTimeout(() => {
-      const newReport: Report = {
-        id: new Date().toISOString(),
-        date: new Date().toISOString(),
-        type: reportType,
-        recipientsCount,
-        message: values.message,
-        status: "Sent",
-      };
-      setReports([newReport, ...reports]);
+    
+    const newReport: Report = {
+      id: new Date().toISOString(),
+      date: new Date().toISOString(),
+      type: reportType,
+      recipientsCount,
+      message: values.message,
+      status: "Sent",
+    };
+    setReports([newReport, ...reports]);
 
-      toast({
-        title: "Message Sent!",
-        description: `${recipientsCount} message(s) have been queued for delivery.`,
-      });
-      form.reset();
-      setIsLoading(false);
-    }, 1500);
+    toast({
+      title: "Message Sent!",
+      description: `${recipientsCount} message(s) have been queued for delivery.`,
+    });
+    form.reset();
+    setIsLoading(false);
   }
 
   if (!isConfigured) {
