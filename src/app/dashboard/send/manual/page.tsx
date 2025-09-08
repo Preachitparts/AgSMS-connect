@@ -11,11 +11,11 @@ export default function SendManualSmsPage() {
         </p>
       </div>
       <Card>
-        <CardHeader>
+        <CardHeader className="md:p-6 p-4">
           <CardTitle>Compose Manual Message</CardTitle>
           <CardDescription>Enter phone numbers separated by commas. The system is limited to 100 recipients per message.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="md:p-6 p-4 pt-0">
             <SendManualSmsForm />
         </CardContent>
       </Card>

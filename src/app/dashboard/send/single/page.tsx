@@ -11,11 +11,11 @@ export default function SendSingleSmsPage() {
         </p>
       </div>
       <Card>
-        <CardHeader>
+        <CardHeader className="md:p-6 p-4">
           <CardTitle>Compose Message</CardTitle>
           <CardDescription>Select a member from your contacts and write your message below.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="md:p-6 p-4 pt-0">
             <SendSmsForm />
         </CardContent>
       </Card>

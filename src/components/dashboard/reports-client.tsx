@@ -59,10 +59,10 @@ export function ReportsClient() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Recipients</TableHead>
+              <TableHead className="hidden md:table-cell">Date</TableHead>
               <TableHead>Message</TableHead>
+              <TableHead className="hidden md:table-cell">Type</TableHead>
+              <TableHead className="hidden sm:table-cell">Recipients</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -70,14 +70,14 @@ export function ReportsClient() {
           <TableBody>
             {paginatedReports.map((report) => (
               <TableRow key={report.id}>
-                <TableCell className="font-medium whitespace-nowrap">
+                <TableCell className="font-medium whitespace-nowrap hidden md:table-cell">
                   {format(report.date.toDate(), "dd MMM yyyy, HH:mm")}
                 </TableCell>
-                <TableCell>
+                <TableCell className="max-w-[150px] sm:max-w-xs truncate">{report.message}</TableCell>
+                 <TableCell className="hidden md:table-cell">
                   <Badge variant="secondary">{report.type}</Badge>
                 </TableCell>
-                <TableCell>{report.recipientsCount}</TableCell>
-                <TableCell className="max-w-xs truncate">{report.message}</TableCell>
+                <TableCell className="hidden sm:table-cell">{report.recipientsCount}</TableCell>
                 <TableCell>
                   <Badge variant={report.status === "Sent" ? "default" : "destructive"}>
                     {report.status}

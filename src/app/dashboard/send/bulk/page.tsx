@@ -11,11 +11,11 @@ export default function SendBulkSmsPage() {
         </p>
       </div>
       <Card>
-        <CardHeader>
+        <CardHeader className="md:p-6 p-4">
           <CardTitle>Compose Bulk Message</CardTitle>
           <CardDescription>Select a group to send your message to. The system is limited to 100 recipients per bulk message.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="md:p-6 p-4 pt-0">
             <SendBulkSmsForm />
         </CardContent>
       </Card>

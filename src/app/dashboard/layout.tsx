@@ -84,7 +84,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </Sidebar>
       <SidebarInset>
         <DashboardHeader />
-        <main className="p-4 lg:p-6">{children}</main>
+        <main className="p-4 md:p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -342,8 +342,8 @@ export function MembersClient() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Phone Number</TableHead>
-                <TableHead>Date of Birth</TableHead>
-                <TableHead>Location</TableHead>
+                <TableHead className="hidden md:table-cell">Date of Birth</TableHead>
+                <TableHead className="hidden md:table-cell">Location</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -353,8 +353,8 @@ export function MembersClient() {
                   <TableRow key={member.id}>
                     <TableCell className="font-medium">{member.firstName} {member.lastName}</TableCell>
                     <TableCell>{member.phone}</TableCell>
-                    <TableCell>{format(member.dob.toDate(), "dd MMMM, yyyy")}</TableCell>
-                    <TableCell>{member.location}</TableCell>
+                    <TableCell className="hidden md:table-cell">{format(member.dob.toDate(), "dd MMMM, yyyy")}</TableCell>
+                    <TableCell className="hidden md:table-cell">{member.location}</TableCell>
                     <TableCell className="text-right">
                        <Button
                         variant="ghost"

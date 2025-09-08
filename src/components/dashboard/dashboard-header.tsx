@@ -44,7 +44,7 @@ export function DashboardHeader() {
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="flex items-center gap-2"
+              className="flex items-center gap-2 p-1 md:p-2"
               aria-label="User menu"
             >
               <Avatar className="h-8 w-8">
