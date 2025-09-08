@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -7,7 +8,7 @@ import * as z from "zod";
 import { Loader2, AlertCircle } from "lucide-react";
 
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import type { Report, HubtelSettings, Group } from "@/lib/types";
+import type { Report, HubtelSettings, Group, Member } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ export function SendSmsForm() {
   const [reports, setReports] = useLocalStorage<Report[]>("sms-reports", []);
   const [settings] = useLocalStorage<HubtelSettings>("hubtel-settings", { clientId: '', clientSecret: '', senderId: '' });
   const [groups] = useLocalStorage<Group[]>("sms-groups", []);
+  const [members] = useLocalStorage<Member[]>("sms-members", []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -55,7 +57,7 @@ export function SendSmsForm() {
 
     if (sendMode === "single") {
         if (!values.singleNumber || !/^\+?[1-9]\d{1,14}$/.test(values.singleNumber)) {
-            form.setError("singleNumber", { type: "manual", message: "Please enter a valid phone number." });
+            form.setError("singleNumber", { type: "manual", message: "Please select a valid member." });
             return;
         }
         recipientsCount = 1;
@@ -144,10 +146,21 @@ export function SendSmsForm() {
                 name="singleNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
-                    <FormControl>
-                      <Input placeholder="+233244000000" {...field} />
-                    </FormControl>
+                    <FormLabel>Select Member</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a member to send to" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {members.map((member) => (
+                            <SelectItem key={member.id} value={member.phone}>
+                              {`${member.firstName} ${member.lastName} (${member.phone})`}
+                            </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -164,7 +177,7 @@ export function SendSmsForm() {
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a group to send to" />
-                        </SelectTrigger>
+                        </Trigger>
                       </FormControl>
                       <SelectContent>
                         {groups.map((group) => (
