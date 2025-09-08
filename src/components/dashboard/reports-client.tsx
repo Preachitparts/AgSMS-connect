@@ -14,12 +14,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { FileWarning } from "lucide-react";
+import { FileWarning, Trash2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const ROWS_PER_PAGE = 10;
 
 export function ReportsClient() {
-  const { data: reports, loading } = useFirestoreCollection<Report>("reports");
+  const { toast } = useToast();
+  const { data: reports, loading, deleteData } = useFirestoreCollection<Report>("reports");
   const [currentPage, setCurrentPage] = useState(1);
 
   const totalPages = Math.ceil(reports.length / ROWS_PER_PAGE);
@@ -27,6 +29,15 @@ export function ReportsClient() {
     const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
     return reports.slice(startIndex, startIndex + ROWS_PER_PAGE);
   }, [reports, currentPage]);
+
+  const handleDelete = async (reportId: string) => {
+    if (!reportId) return;
+    await deleteData(reportId);
+    toast({
+      title: "Report Deleted",
+      description: "The SMS report has been successfully deleted.",
+    });
+  };
 
   if (loading) {
     return <div>Loading reports...</div>;
@@ -52,7 +63,8 @@ export function ReportsClient() {
               <TableHead>Type</TableHead>
               <TableHead>Recipients</TableHead>
               <TableHead>Message</TableHead>
-              <TableHead className="text-right">Status</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -66,10 +78,20 @@ export function ReportsClient() {
                 </TableCell>
                 <TableCell>{report.recipientsCount}</TableCell>
                 <TableCell className="max-w-xs truncate">{report.message}</TableCell>
-                <TableCell className="text-right">
+                <TableCell>
                   <Badge variant={report.status === "Sent" ? "default" : "destructive"}>
                     {report.status}
                   </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                   <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => handleDelete(report.id!)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                 </TableCell>
               </TableRow>
             ))}
