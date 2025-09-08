@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -47,9 +48,8 @@ export function MainNav({ className, ...props }: React.HTMLAttributes<HTMLElemen
       <SidebarMenu>
         {navItems.map((item) => (
           <SidebarMenuItem key={item.href}>
-            <Link href={item.href} passHref legacyBehavior>
+            <Link href={item.href}>
               <SidebarMenuButton
-                as="a"
                 isActive={isActive(item.href)}
                 tooltip={item.label}
                 onClick={handleLinkClick}
