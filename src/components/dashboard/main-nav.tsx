@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Send, FileText, Settings } from "lucide-react";
+import { LayoutDashboard, Send, FileText, Settings, Users, FolderKanban } from "lucide-react";
 
 import {
   SidebarMenu,
@@ -15,6 +15,8 @@ const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/dashboard/send", icon: Send, label: "Send SMS" },
   { href: "/dashboard/reports", icon: FileText, label: "Reports" },
+  { href: "/dashboard/groups", icon: FolderKanban, label: "Groups" },
+  { href: "/dashboard/members", icon: Users, label: "Members" },
   { href: "/dashboard/settings", icon: Settings, label: "Settings" },
 ];
 
@@ -28,7 +30,7 @@ export function MainNav({ className, ...props }: React.HTMLAttributes<HTMLElemen
           <SidebarMenuItem key={item.href}>
             <Link href={item.href}>
               <SidebarMenuButton
-                isActive={pathname === item.href}
+                isActive={pathname.startsWith(item.href) && (item.href !== "/dashboard" || pathname === "/dashboard")}
                 tooltip={item.label}
               >
                 <item.icon />

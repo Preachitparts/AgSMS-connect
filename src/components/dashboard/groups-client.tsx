@@ -1,0 +1,253 @@
+"use client";
+
+import { useState } from "react";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import type { Group, Member } from "@/lib/types";
+import { Plus, Trash2, UserPlus, X } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const groupSchema = z.object({
+  name: z.string().min(2, "Group name must be at least 2 characters."),
+});
+
+const assignMemberSchema = z.object({
+  memberId: z.string().min(1, "Please select a member."),
+});
+
+export function GroupsClient() {
+  const { toast } = useToast();
+  const [groups, setGroups] = useLocalStorage<Group[]>("sms-groups", []);
+  const [members] = useLocalStorage<Member[]>("sms-members", []);
+  const [isNewGroupDialogOpen, setIsNewGroupDialogOpen] = useState(false);
+
+  const form = useForm<z.infer<typeof groupSchema>>({
+    resolver: zodResolver(groupSchema),
+    defaultValues: { name: "" },
+  });
+
+  const assignMemberForm = useForm({
+    resolver: zodResolver(assignMemberSchema),
+    defaultValues: { memberId: "" },
+  });
+
+  function handleCreateGroup(values: z.infer<typeof groupSchema>) {
+    const newGroup: Group = {
+      id: new Date().toISOString(),
+      name: values.name,
+      memberIds: [],
+    };
+    setGroups([...groups, newGroup]);
+    toast({ title: "Group Created", description: `Group "${values.name}" has been created.` });
+    form.reset();
+    setIsNewGroupDialogOpen(false);
+  }
+
+  function handleDeleteGroup(groupId: string) {
+    setGroups(groups.filter((g) => g.id !== groupId));
+    toast({ title: "Group Deleted", description: "The group has been deleted." });
+  }
+
+  function handleAssignMember(groupId: string, values: z.infer<typeof assignMemberSchema>) {
+    setGroups(
+      groups.map((g) => {
+        if (g.id === groupId && !g.memberIds.includes(values.memberId)) {
+          return { ...g, memberIds: [...g.memberIds, values.memberId] };
+        }
+        return g;
+      })
+    );
+    toast({ title: "Member Assigned", description: "The member has been added to the group." });
+    assignMemberForm.reset();
+  }
+  
+  function handleRemoveMember(groupId: string, memberId: string) {
+    setGroups(
+      groups.map((g) => {
+        if (g.id === groupId) {
+          return { ...g, memberIds: g.memberIds.filter(id => id !== memberId) };
+        }
+        return g;
+      })
+    );
+    toast({ title: "Member Removed", description: "The member has been removed from the group." });
+  }
+
+  const getMemberById = (id: string) => members.find((m) => m.id === id);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <Dialog open={isNewGroupDialogOpen} onOpenChange={setIsNewGroupDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="mr-2" />
+              New Group
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Group</DialogTitle>
+              <DialogDescription>
+                Enter a name for your new contact group.
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleCreateGroup)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Group Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., Youth Fellowship" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <DialogFooter>
+                  <Button type="submit">Create Group</Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {groups.length === 0 ? (
+        <Card className="text-center py-12">
+          <CardContent>
+            <h3 className="text-lg font-medium">No Groups Found</h3>
+            <p className="text-sm text-muted-foreground">
+              Create your first group to start organizing your contacts.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {groups.map((group) => (
+            <Card key={group.id} className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="flex justify-between items-start">
+                  {group.name}
+                   <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    onClick={() => handleDeleteGroup(group.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </CardTitle>
+                <CardDescription>{group.memberIds.length} members</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-grow space-y-2">
+                 {group.memberIds.map((memberId) => {
+                    const member = getMemberById(memberId);
+                    return member ? (
+                      <div key={memberId} className="flex items-center justify-between text-sm">
+                        <span>{member.name}</span>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveMember(group.id, memberId)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : null;
+                  })}
+              </CardContent>
+              <CardFooter>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="w-full">
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Assign Member
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Assign Member to {group.name}</DialogTitle>
+                    </DialogHeader>
+                    <Form {...assignMemberForm}>
+                      <form
+                        onSubmit={assignMemberForm.handleSubmit((values) => handleAssignMember(group.id, values))}
+                        className="space-y-4"
+                      >
+                        <FormField
+                          control={assignMemberForm.control}
+                          name="memberId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Member</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select a member to add" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {members
+                                    .filter(m => !group.memberIds.includes(m.id))
+                                    .map((member) => (
+                                      <SelectItem key={member.id} value={member.id}>
+                                        {member.name} ({member.phone})
+                                      </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <DialogFooter>
+                          <Button type="submit">Assign Member</Button>
+                        </DialogFooter>
+                      </form>
+                    </Form>
+                  </DialogContent>
+                </Dialog>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

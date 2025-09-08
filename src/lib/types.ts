@@ -12,3 +12,15 @@ export interface Report {
   message: string;
   status: 'Sent' | 'Failed';
 }
+
+export interface Member {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  memberIds: string[];
+}
