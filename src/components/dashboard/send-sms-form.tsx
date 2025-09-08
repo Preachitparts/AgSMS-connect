@@ -175,7 +175,7 @@ export function SendSmsForm() {
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a group to send to" />
-                        </Trigger>
+                        </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {groups.map((group) => (
