@@ -1,7 +1,7 @@
 import { SettingsForm } from "@/components/dashboard/settings-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { ShieldWarning } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 export default function SettingsPage() {
   return (
@@ -14,7 +14,7 @@ export default function SettingsPage() {
       </div>
 
        <Alert variant="destructive">
-        <ShieldWarning className="h-4 w-4" />
+        <ShieldAlert className="h-4 w-4" />
         <AlertTitle>Security Warning</AlertTitle>
         <AlertDescription>
             Your API credentials are stored in your browser's local storage. This is not secure for sensitive data. Please ensure you are using a secure, private device. Do not use this on a shared or public computer.
