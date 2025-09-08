@@ -5,7 +5,6 @@ import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
 import {
   Controller,
-  FormProvider,
   useFormContext,
   type ControllerProps,
   type FieldPath,
@@ -14,6 +13,8 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
+export { FormProvider } from "react-hook-form";
+
 
 type FormFieldContextValue<
   TFieldValues extends FieldValues = FieldValues,
@@ -166,7 +167,6 @@ FormMessage.displayName = "FormMessage"
 
 export {
   useFormField,
-  FormProvider,
   FormItem,
   FormLabel,
   FormControl,
