@@ -34,10 +34,12 @@ export function MainNav({ className, ...props }: React.HTMLAttributes<HTMLElemen
       <SidebarMenu>
         {navItems.map((item) => (
           <SidebarMenuItem key={item.href}>
-            <Link href={item.href} onClick={handleLinkClick}>
+            <Link href={item.href} passHref legacyBehavior>
               <SidebarMenuButton
+                as="a"
                 isActive={pathname.startsWith(item.href) && (item.href !== "/dashboard" || pathname === "/dashboard")}
                 tooltip={item.label}
+                onClick={handleLinkClick}
               >
                 <item.icon />
                 <span>{item.label}</span>
