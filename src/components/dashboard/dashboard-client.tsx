@@ -3,8 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import type { Report } from "@/lib/types";
-import { contactLists } from "@/lib/contacts";
+import type { Report, Member } from "@/lib/types";
 import {
   Card,
   CardContent,
@@ -18,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function DashboardClient() {
   const [reports] = useLocalStorage<Report[]>("sms-reports", []);
+  const [members] = useLocalStorage<Member[]>("sms-members", []);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function DashboardClient() {
   }
 
   const totalMessagesSent = reports.reduce((acc, report) => acc + report.recipientsCount, 0);
-  const totalContacts = new Set(Object.values(contactLists).flatMap(list => list.numbers)).size;
+  const totalContacts = members.length;
   const sentReports = reports.filter(r => r.status === 'Sent');
   const deliveryRate = reports.length > 0 ? (sentReports.length / reports.length) * 100 : 0;
 
@@ -54,7 +54,7 @@ export function DashboardClient() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalContacts}</div>
-            <p className="text-xs text-muted-foreground">Unique phone numbers.</p>
+            <p className="text-xs text-muted-foreground">Total members in the system.</p>
           </CardContent>
         </Card>
         <Card>

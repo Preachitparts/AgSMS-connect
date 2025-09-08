@@ -7,8 +7,7 @@ import * as z from "zod";
 import { Loader2, AlertCircle } from "lucide-react";
 
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import type { Report, HubtelSettings } from "@/lib/types";
-import { contactLists } from "@/lib/contacts";
+import type { Report, HubtelSettings, Group } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -23,7 +22,7 @@ const formSchema = z.object({
   message: z.string().min(1, "Message cannot be empty.").max(160, "Message cannot exceed 160 characters."),
   singleNumber: z.string().optional(),
   manualNumbers: z.string().optional(),
-  bulkList: z.string().optional(),
+  groupId: z.string().optional(),
 });
 
 type SendMode = "single" | "bulk" | "manual";
@@ -34,6 +33,7 @@ export function SendSmsForm() {
   const [sendMode, setSendMode] = useState<SendMode>("single");
   const [reports, setReports] = useLocalStorage<Report[]>("sms-reports", []);
   const [settings] = useLocalStorage<HubtelSettings>("hubtel-settings", { clientId: '', clientSecret: '', senderId: '' });
+  const [groups] = useLocalStorage<Group[]>("sms-groups", []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -41,7 +41,7 @@ export function SendSmsForm() {
       message: "",
       singleNumber: "",
       manualNumbers: "",
-      bulkList: "",
+      groupId: "",
     },
   });
 
@@ -73,11 +73,12 @@ export function SendSmsForm() {
         recipientsCount = numbers.length;
         reportType = 'Manual';
     } else if (sendMode === 'bulk') {
-        if (!values.bulkList) {
-            form.setError("bulkList", { type: "manual", message: "Please select a contact list." });
+        if (!values.groupId) {
+            form.setError("groupId", { type: "manual", message: "Please select a contact group." });
             return;
         }
-        recipientsCount = contactLists[values.bulkList as keyof typeof contactLists].numbers.length;
+        const selectedGroup = groups.find(g => g.id === values.groupId);
+        recipientsCount = selectedGroup?.memberIds.length || 0;
         reportType = 'Bulk';
     }
 
@@ -155,19 +156,19 @@ export function SendSmsForm() {
             <TabsContent value="bulk">
               <FormField
                 control={form.control}
-                name="bulkList"
+                name="groupId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Contact List</FormLabel>
+                    <FormLabel>Contact Group</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select a list to send to" />
+                          <SelectValue placeholder="Select a group to send to" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {Object.entries(contactLists).map(([key, value]) => (
-                            <SelectItem key={key} value={key}>{`${value.name} (${value.numbers.length} contacts)`}</SelectItem>
+                        {groups.map((group) => (
+                            <SelectItem key={group.id} value={group.id}>{`${group.name} (${group.memberIds.length} members)`}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
