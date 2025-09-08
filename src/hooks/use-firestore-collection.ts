@@ -91,7 +91,7 @@ export function useFirestoreDocument<T>(collectionName: string, documentId: stri
         }
     };
     
-    const setData = async (newItem: T) => {
+    const setDocument = async (newItem: T) => {
         const docRef = doc(db, collectionName, documentId);
         try {
             await setDoc(docRef, newItem);
@@ -100,5 +100,5 @@ export function useFirestoreDocument<T>(collectionName: string, documentId: stri
         }
     };
 
-    return { data, loading, updateData, setData };
+    return { data, loading, updateData, setData: setDocument };
 }

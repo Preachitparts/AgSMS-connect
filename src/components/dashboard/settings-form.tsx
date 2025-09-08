@@ -50,7 +50,7 @@ export function SettingsForm() {
     if (settings) {
         await updateData(values);
     } else {
-        await setData(values);
+        await setData(values as any);
     }
 
     toast({
