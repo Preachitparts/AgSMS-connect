@@ -8,6 +8,7 @@ import { Loader2, AlertCircle } from "lucide-react";
 
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import type { Report, HubtelSettings } from "@/lib/types";
+import { contactLists } from "@/lib/contacts";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -26,12 +27,6 @@ const formSchema = z.object({
 });
 
 type SendMode = "single" | "bulk" | "manual";
-
-const contactLists = {
-  elders: { name: "Elders", numbers: ["+233244111111", "+233244222222"] },
-  youth: { name: "Youth Group", numbers: ["+233555111111", "+233555222222", "+233555333333"] },
-  all: { name: "All Members", numbers: ["+233244111111", "+233244222222", "+233555111111", "+233555222222", "+233555333333", "+233200000000"] },
-};
 
 export function SendSmsForm() {
   const { toast } = useToast();
