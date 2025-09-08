@@ -35,9 +35,9 @@ async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
           'Authorization': `Basic ${auth}`,
         },
         body: JSON.stringify({
-          from: input.from,
-          to: recipient,
-          content: input.content,
+          From: input.from,
+          To: recipient,
+          Content: input.content,
         }),
       });
 
