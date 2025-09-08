@@ -13,11 +13,11 @@ export default function SettingsPage() {
         </p>
       </div>
 
-       <Alert variant="destructive">
+       <Alert>
         <ShieldAlert className="h-4 w-4" />
-        <AlertTitle>Security Warning</AlertTitle>
+        <AlertTitle>Secure Credential Storage</AlertTitle>
         <AlertDescription>
-            Your API credentials are stored in your browser's local storage. This is not secure for sensitive data. Please ensure you are using a secure, private device. Do not use this on a shared or public computer.
+            Your API credentials are now stored securely in your Firestore database and are not exposed on the client-side.
         </AlertDescription>
       </Alert>
 
@@ -25,7 +25,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Hubtel API Configuration</CardTitle>
           <CardDescription>
-            Enter your Client ID, Client Secret, and Sender ID from your Hubtel account. These are required to send SMS.
+            Enter your Client ID, Client Secret, and Sender ID from your Hubtel account. These are required to send SMS and are stored securely in Firestore.
           </CardDescription>
         </CardHeader>
         <CardContent>
