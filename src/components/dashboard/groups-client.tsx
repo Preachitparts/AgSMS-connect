@@ -1,9 +1,10 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { Group, Member } from "@/lib/types";
-import { Plus, Trash2, UserPlus, X } from "lucide-react";
+import { Plus, Trash2, UserPlus, X, Edit } from "lucide-react";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -68,7 +69,8 @@ export function GroupsClient() {
   const { toast } = useToast();
   const { data: groups, addData: addGroup, deleteData: deleteGroup, updateData: updateGroup, loading: groupsLoading } = useFirestoreCollection<Group>("groups");
   const { data: members, loading: membersLoading } = useFirestoreCollection<Member>("members");
-  const [isNewGroupDialogOpen, setIsNewGroupDialogOpen] = useState(false);
+  const [isGroupDialogOpen, setIsGroupDialogOpen] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<Group | null>(null);
 
   const form = useForm<z.infer<typeof groupSchema>>({
     resolver: zodResolver(groupSchema),
@@ -80,16 +82,44 @@ export function GroupsClient() {
     defaultValues: { memberId: "" },
   });
 
-  async function handleCreateGroup(values: z.infer<typeof groupSchema>) {
-    const newGroup: Omit<Group, 'id' | 'createdAt'> = {
-      name: values.name,
-      color: values.color,
-      memberIds: [],
-    };
-    await addGroup(newGroup as any);
-    toast({ title: "Group Created", description: `Group "${values.name}" has been created.` });
+  useEffect(() => {
+    if (editingGroup) {
+      form.reset({
+        name: editingGroup.name,
+        color: editingGroup.color,
+      });
+    } else {
+      form.reset({ name: "", color: "" });
+    }
+  }, [editingGroup, form]);
+
+  function handleOpenNewGroupDialog() {
+    setEditingGroup(null);
+    form.reset({ name: "", color: "" });
+    setIsGroupDialogOpen(true);
+  }
+
+  function handleOpenEditGroupDialog(group: Group) {
+    setEditingGroup(group);
+    setIsGroupDialogOpen(true);
+  }
+
+  async function handleGroupSubmit(values: z.infer<typeof groupSchema>) {
+    if (editingGroup) {
+      await updateGroup(editingGroup.id!, { name: values.name, color: values.color });
+      toast({ title: "Group Updated", description: `Group "${values.name}" has been updated.` });
+    } else {
+      const newGroup: Omit<Group, 'id' | 'createdAt'> = {
+        name: values.name,
+        color: values.color,
+        memberIds: [],
+      };
+      await addGroup(newGroup as any);
+      toast({ title: "Group Created", description: `Group "${values.name}" has been created.` });
+    }
     form.reset();
-    setIsNewGroupDialogOpen(false);
+    setEditingGroup(null);
+    setIsGroupDialogOpen(false);
   }
 
   async function handleDeleteGroup(groupId: string) {
@@ -126,22 +156,22 @@ export function GroupsClient() {
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Dialog open={isNewGroupDialogOpen} onOpenChange={setIsNewGroupDialogOpen}>
+        <Dialog open={isGroupDialogOpen} onOpenChange={setIsGroupDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button onClick={handleOpenNewGroupDialog}>
               <Plus className="mr-2" />
               New Group
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create New Group</DialogTitle>
+              <DialogTitle>{editingGroup ? 'Edit Group' : 'Create New Group'}</DialogTitle>
               <DialogDescription>
-                Enter a name for your new contact group.
+                {editingGroup ? 'Update the details for your group.' : 'Enter a name for your new contact group.'}
               </DialogDescription>
             </DialogHeader>
             <FormProvider {...form}>
-              <form onSubmit={form.handleSubmit(handleCreateGroup)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(handleGroupSubmit)} className="space-y-4">
                 <FormField
                   control={form.control}
                   name="name"
@@ -179,7 +209,7 @@ export function GroupsClient() {
                   )}
                 />
                 <DialogFooter>
-                  <Button type="submit">Create Group</Button>
+                  <Button type="submit">{editingGroup ? 'Save Changes' : 'Create Group'}</Button>
                 </DialogFooter>
               </form>
             </FormProvider>
@@ -205,14 +235,24 @@ export function GroupsClient() {
                   <CardTitle>{group.name}</CardTitle>
                   <CardDescription className="text-white/80">{group.memberIds.length} members</CardDescription>
                 </div>
-                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-white/80 hover:text-white shrink-0"
-                  onClick={() => handleDeleteGroup(group.id!)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-white/80 hover:text-white shrink-0"
+                    onClick={() => handleOpenEditGroupDialog(group)}
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-white/80 hover:text-white shrink-0"
+                    onClick={() => handleDeleteGroup(group.id!)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                 </div>
               </CardHeader>
               <CardContent className="flex-grow space-y-2 pt-6">
                  {group.memberIds.map((memberId) => {

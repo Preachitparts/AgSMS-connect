@@ -1,12 +1,13 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { Member, Group } from "@/lib/types";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Edit } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -68,9 +69,10 @@ const days = Array.from({ length: 31 }, (_, i) => i + 1);
 
 export function MembersClient() {
   const { toast } = useToast();
-  const { data: members, addData: addMember, deleteData: deleteMember, loading: membersLoading } = useFirestoreCollection<Member>("members");
+  const { data: members, addData: addMember, deleteData: deleteMember, updateData: updateMember, loading: membersLoading } = useFirestoreCollection<Member>("members");
   const { data: groups, updateData: updateGroup, loading: groupsLoading } = useFirestoreCollection<Group>("groups");
-  const [isNewMemberDialogOpen, setIsNewMemberDialogOpen] = useState(false);
+  const [isMemberDialogOpen, setIsMemberDialogOpen] = useState(false);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
 
   const form = useForm<z.infer<typeof memberSchema>>({
     resolver: zodResolver(memberSchema),
@@ -83,43 +85,91 @@ export function MembersClient() {
     },
   });
 
-  async function handleCreateMember(values: z.infer<typeof memberSchema>) {
+  useEffect(() => {
+    if (editingMember) {
+      const dob = editingMember.dob.toDate();
+      const currentGroup = groups.find(g => g.memberIds.includes(editingMember.id!));
+      form.reset({
+        firstName: editingMember.firstName,
+        lastName: editingMember.lastName,
+        phone: editingMember.phone,
+        location: editingMember.location,
+        dob_day: String(dob.getDate()),
+        dob_month: String(dob.getMonth() + 1),
+        dob_year: String(dob.getFullYear()),
+        groupId: currentGroup?.id || "",
+      });
+    } else {
+      form.reset({
+        firstName: "", 
+        lastName: "", 
+        phone: "",
+        location: "",
+        groupId: "",
+        dob_day: undefined,
+        dob_month: undefined,
+        dob_year: undefined,
+      });
+    }
+  }, [editingMember, form, groups]);
+
+  function handleOpenNewMemberDialog() {
+    setEditingMember(null);
+    form.reset({
+      firstName: "", 
+      lastName: "", 
+      phone: "",
+      location: "",
+      groupId: "",
+      dob_day: undefined,
+      dob_month: undefined,
+      dob_year: undefined,
+    });
+    setIsMemberDialogOpen(true);
+  }
+
+  function handleOpenEditMemberDialog(member: Member) {
+    setEditingMember(member);
+    setIsMemberDialogOpen(true);
+  }
+
+  async function handleMemberSubmit(values: z.infer<typeof memberSchema>) {
     const dob = Timestamp.fromDate(new Date(parseInt(values.dob_year), parseInt(values.dob_month) - 1, parseInt(values.dob_day)));
-    const newMember: Omit<Member, 'id' | 'createdAt'> = {
+    const memberData: Omit<Member, 'id' | 'createdAt'> = {
       firstName: values.firstName,
       lastName: values.lastName,
       phone: values.phone,
       dob: dob,
       location: values.location,
     };
-    
-    const newMemberDoc = await addMember(newMember as any);
 
-    if (values.groupId && newMemberDoc) {
-        const groupToUpdate = groups.find(g => g.id === values.groupId);
-        if (groupToUpdate) {
-            const updatedMemberIds = [...groupToUpdate.memberIds, newMemberDoc.id];
-            await updateGroup(values.groupId, { memberIds: updatedMemberIds });
-            toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added and assigned to the group.` });
-        }
+    if (editingMember) {
+      await updateMember(editingMember.id!, memberData);
+      toast({ title: "Member Updated", description: `${values.firstName} ${values.lastName} has been updated.` });
     } else {
-        toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added.` });
+      const newMemberDoc = await addMember(memberData as any);
+      if (values.groupId && newMemberDoc) {
+          const groupToUpdate = groups.find(g => g.id === values.groupId);
+          if (groupToUpdate) {
+              const updatedMemberIds = [...groupToUpdate.memberIds, newMemberDoc.id];
+              await updateGroup(values.groupId, { memberIds: updatedMemberIds });
+          }
+      }
+      toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added.` });
     }
-
-    form.reset();
-    setIsNewMemberDialogOpen(false);
+    
+    setEditingMember(null);
+    setIsMemberDialogOpen(false);
   }
 
   async function handleDeleteMember(memberId: string) {
     if (!memberId) return;
-    // Remove member from any groups they are in
     for (const group of groups) {
       if (group.memberIds.includes(memberId)) {
         const updatedMemberIds = group.memberIds.filter(id => id !== memberId);
         await updateGroup(group.id!, { memberIds: updatedMemberIds });
       }
     }
-    
     await deleteMember(memberId);
     toast({ title: "Member Deleted", description: "The contact has been deleted." });
   }
@@ -138,22 +188,22 @@ export function MembersClient() {
       </CardHeader>
       <CardContent>
         <div className="flex justify-end mb-4">
-          <Dialog open={isNewMemberDialogOpen} onOpenChange={setIsNewMemberDialogOpen}>
+          <Dialog open={isMemberDialogOpen} onOpenChange={setIsMemberDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button onClick={handleOpenNewMemberDialog}>
                 <Plus className="mr-2" />
                 New Member
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
-                <DialogTitle>Add New Member</DialogTitle>
+                <DialogTitle>{editingMember ? 'Edit Member' : 'Add New Member'}</DialogTitle>
                 <DialogDescription>
-                  Enter the details of the new contact.
+                  {editingMember ? 'Update the details for this contact.' : 'Enter the details of the new contact.'}
                 </DialogDescription>
               </DialogHeader>
               <FormProvider {...form}>
-                <form onSubmit={form.handleSubmit(handleCreateMember)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <form onSubmit={form.handleSubmit(handleMemberSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
                     name="firstName"
@@ -201,7 +251,7 @@ export function MembersClient() {
                         name="dob_day"
                         render={({ field }) => (
                             <FormItem>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <Select onValueChange={field.onChange} value={field.value}>
                                     <FormControl>
                                         <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
                                     </FormControl>
@@ -217,7 +267,7 @@ export function MembersClient() {
                         name="dob_month"
                         render={({ field }) => (
                             <FormItem>
-                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                 <Select onValueChange={field.onChange} value={field.value}>
                                     <FormControl>
                                         <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
                                     </FormControl>
@@ -233,7 +283,7 @@ export function MembersClient() {
                         name="dob_year"
                         render={({ field }) => (
                             <FormItem>
-                                 <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                 <Select onValueChange={field.onChange} value={field.value}>
                                     <FormControl>
                                         <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
                                     </FormControl>
@@ -265,7 +315,7 @@ export function MembersClient() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Assign to Group (Optional)</FormLabel>
-                         <Select onValueChange={field.onChange} defaultValue={field.value}>
+                         <Select onValueChange={field.onChange} value={field.value} disabled={!!editingMember}>
                             <FormControl>
                                 <SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger>
                             </FormControl>
@@ -278,7 +328,7 @@ export function MembersClient() {
                     )}
                   />
                   <DialogFooter className="md:col-span-2">
-                    <Button type="submit">Add Member</Button>
+                    <Button type="submit">{editingMember ? 'Save Changes' : 'Add Member'}</Button>
                   </DialogFooter>
                 </form>
               </FormProvider>
@@ -306,6 +356,13 @@ export function MembersClient() {
                     <TableCell>{format(member.dob.toDate(), "dd MMMM, yyyy")}</TableCell>
                     <TableCell>{member.location}</TableCell>
                     <TableCell className="text-right">
+                       <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleOpenEditMemberDialog(member)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="icon"
