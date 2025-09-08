@@ -69,7 +69,7 @@ const days = Array.from({ length: 31 }, (_, i) => i + 1);
 export function MembersClient() {
   const { toast } = useToast();
   const { data: members, addData: addMember, deleteData: deleteMember, loading: membersLoading } = useFirestoreCollection<Member>("members");
-  const { data: groups, updateData: updateGroup } = useFirestoreCollection<Group>("groups");
+  const { data: groups, updateData: updateGroup, loading: groupsLoading } = useFirestoreCollection<Group>("groups");
   const [isNewMemberDialogOpen, setIsNewMemberDialogOpen] = useState(false);
 
   const form = useForm<z.infer<typeof memberSchema>>({
@@ -93,19 +93,19 @@ export function MembersClient() {
       location: values.location,
     };
     
-    // Firestore addDoc in the hook will add 'createdAt'
-    await addMember(newMember as any);
+    const newMemberDoc = await addMember(newMember as any);
 
-    if (values.groupId) {
+    if (values.groupId && newMemberDoc) {
         const groupToUpdate = groups.find(g => g.id === values.groupId);
-        // This is tricky because we don't know the new member's ID yet.
-        // A better approach would be a transaction or callable function.
-        // For simplicity, we'll skip assigning to group on creation for now.
-        // This can be done after creation from the group management UI.
-        toast({ title: "Member Added", description: `Assigned to group functionality coming soon.` });
+        if (groupToUpdate) {
+            const updatedMemberIds = [...groupToUpdate.memberIds, newMemberDoc.id];
+            await updateGroup(values.groupId, { memberIds: updatedMemberIds });
+            toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added and assigned to the group.` });
+        }
+    } else {
+        toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added.` });
     }
 
-    toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added.` });
     form.reset();
     setIsNewMemberDialogOpen(false);
   }
@@ -124,7 +124,7 @@ export function MembersClient() {
     toast({ title: "Member Deleted", description: "The contact has been deleted." });
   }
 
-  if (membersLoading) {
+  if (membersLoading || groupsLoading) {
     return <div>Loading members...</div>;
   }
 
@@ -270,7 +270,7 @@ export function MembersClient() {
                                 <SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                                {groups.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                                {groups.map(g => <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
                         <FormMessage />

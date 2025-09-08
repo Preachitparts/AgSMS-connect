@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, query, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, query, orderBy, Timestamp, DocumentReference } from 'firebase/firestore';
 import type { Member, Group, Report, HubtelSettings } from '@/lib/types';
 
 type CollectionType = Member | Group | Report | HubtelSettings;
@@ -29,15 +29,17 @@ export function useFirestoreCollection<T extends CollectionType>(collectionName:
         return () => unsubscribe();
     }, [collectionName]);
 
-    const addData = async (item: Omit<T, 'id' | 'createdAt'>) => {
+    const addData = async (item: Omit<T, 'id' | 'createdAt'>): Promise<DocumentReference | null> => {
         try {
             const docWithTimestamp = {
                 ...item,
                 createdAt: Timestamp.now(),
             };
-            await addDoc(collection(db, collectionName), docWithTimestamp);
+            const docRef = await addDoc(collection(db, collectionName), docWithTimestamp);
+            return docRef;
         } catch (error) {
             console.error("Error adding document: ", error);
+            return null;
         }
     };
 
