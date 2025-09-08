@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { Group, Member } from "@/lib/types";
 import { Plus, Trash2, UserPlus, X } from "lucide-react";
 import { useForm, FormProvider } from "react-hook-form";
@@ -66,8 +66,8 @@ const colors = [
 
 export function GroupsClient() {
   const { toast } = useToast();
-  const [groups, setGroups] = useLocalStorage<Group[]>("sms-groups", []);
-  const [members] = useLocalStorage<Member[]>("sms-members", []);
+  const { data: groups, addData: addGroup, deleteData: deleteGroup, updateData: updateGroup, loading: groupsLoading } = useFirestoreCollection<Group>("groups");
+  const { data: members, loading: membersLoading } = useFirestoreCollection<Member>("members");
   const [isNewGroupDialogOpen, setIsNewGroupDialogOpen] = useState(false);
 
   const form = useForm<z.infer<typeof groupSchema>>({
@@ -80,50 +80,48 @@ export function GroupsClient() {
     defaultValues: { memberId: "" },
   });
 
-  function handleCreateGroup(values: z.infer<typeof groupSchema>) {
-    const newGroup: Group = {
-      id: new Date().toISOString(),
+  async function handleCreateGroup(values: z.infer<typeof groupSchema>) {
+    const newGroup: Omit<Group, 'id' | 'createdAt'> = {
       name: values.name,
       color: values.color,
       memberIds: [],
     };
-    setGroups([...groups, newGroup]);
+    await addGroup(newGroup as any);
     toast({ title: "Group Created", description: `Group "${values.name}" has been created.` });
     form.reset();
     setIsNewGroupDialogOpen(false);
   }
 
-  function handleDeleteGroup(groupId: string) {
-    setGroups(groups.filter((g) => g.id !== groupId));
+  async function handleDeleteGroup(groupId: string) {
+    if (!groupId) return;
+    await deleteGroup(groupId);
     toast({ title: "Group Deleted", description: "The group has been deleted." });
   }
 
-  function handleAssignMember(groupId: string, values: z.infer<typeof assignMemberSchema>) {
-    setGroups(
-      groups.map((g) => {
-        if (g.id === groupId && !g.memberIds.includes(values.memberId)) {
-          return { ...g, memberIds: [...g.memberIds, values.memberId] };
-        }
-        return g;
-      })
-    );
-    toast({ title: "Member Assigned", description: "The member has been added to the group." });
+  async function handleAssignMember(groupId: string, values: z.infer<typeof assignMemberSchema>) {
+    const group = groups.find(g => g.id === groupId);
+    if (group && !group.memberIds.includes(values.memberId)) {
+        const updatedMemberIds = [...group.memberIds, values.memberId];
+        await updateGroup(groupId, { memberIds: updatedMemberIds });
+        toast({ title: "Member Assigned", description: "The member has been added to the group." });
+    }
     assignMemberForm.reset();
   }
   
-  function handleRemoveMember(groupId: string, memberId: string) {
-    setGroups(
-      groups.map((g) => {
-        if (g.id === groupId) {
-          return { ...g, memberIds: g.memberIds.filter(id => id !== memberId) };
-        }
-        return g;
-      })
-    );
-    toast({ title: "Member Removed", description: "The member has been removed from the group." });
+  async function handleRemoveMember(groupId: string, memberId: string) {
+    const group = groups.find(g => g.id === groupId);
+    if (group) {
+        const updatedMemberIds = group.memberIds.filter(id => id !== memberId);
+        await updateGroup(groupId, { memberIds: updatedMemberIds });
+        toast({ title: "Member Removed", description: "The member has been removed from the group." });
+    }
   }
 
   const getMemberById = (id: string) => members.find((m) => m.id === id);
+
+  if (groupsLoading || membersLoading) {
+      return <div>Loading...</div>
+  }
 
   return (
     <div className="space-y-6">
@@ -211,7 +209,7 @@ export function GroupsClient() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8 text-white/80 hover:text-white shrink-0"
-                  onClick={() => handleDeleteGroup(group.id)}
+                  onClick={() => handleDeleteGroup(group.id!)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -222,7 +220,7 @@ export function GroupsClient() {
                     return member ? (
                       <div key={memberId} className="flex items-center justify-between text-sm">
                         <span>{member.firstName} {member.lastName}</span>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveMember(group.id, memberId)}>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveMember(group.id!, memberId)}>
                             <X className="h-4 w-4" />
                         </Button>
                       </div>
@@ -243,7 +241,7 @@ export function GroupsClient() {
                     </DialogHeader>
                     <FormProvider {...assignMemberForm}>
                       <form
-                        onSubmit={assignMemberForm.handleSubmit((values) => handleAssignMember(group.id, values))}
+                        onSubmit={assignMemberForm.handleSubmit((values) => handleAssignMember(group.id!, values))}
                         className="space-y-4"
                       >
                         <FormField
@@ -260,9 +258,9 @@ export function GroupsClient() {
                                 </FormControl>
                                 <SelectContent>
                                   {members
-                                    .filter(m => !group.memberIds.includes(m.id))
+                                    .filter(m => !group.memberIds.includes(m.id!))
                                     .map((member) => (
-                                      <SelectItem key={member.id} value={member.id}>
+                                      <SelectItem key={member.id} value={member.id!}>
                                         {member.firstName} {member.lastName} ({member.phone})
                                       </SelectItem>
                                   ))}

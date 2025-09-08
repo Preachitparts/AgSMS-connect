@@ -6,8 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
 import { Loader2, AlertCircle } from "lucide-react";
+import { Timestamp } from "firebase/firestore";
 
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useFirestoreCollection, useFirestoreDocument } from "@/hooks/use-firestore-collection";
 import type { Report, HubtelSettings, Group, Member } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -32,10 +33,11 @@ export function SendSmsForm() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [sendMode, setSendMode] = useState<SendMode>("single");
-  const [reports, setReports] = useLocalStorage<Report[]>("sms-reports", []);
-  const [settings] = useLocalStorage<HubtelSettings>("hubtel-settings", { clientId: '', clientSecret: '', senderId: '' });
-  const [groups] = useLocalStorage<Group[]>("sms-groups", []);
-  const [members] = useLocalStorage<Member[]>("sms-members", []);
+  
+  const { addData: addReport } = useFirestoreCollection<Report>("reports");
+  const { data: settings } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
+  const { data: groups } = useFirestoreCollection<Group>("groups");
+  const { data: members } = useFirestoreCollection<Member>("members");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -49,9 +51,14 @@ export function SendSmsForm() {
 
   const messageValue = form.watch("message");
 
-  const isConfigured = settings.clientId && settings.clientSecret && settings.senderId;
+  const isConfigured = settings && settings.clientId && settings.clientSecret && settings.senderId;
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!isConfigured) {
+        toast({ variant: "destructive", title: "API Not Configured", description: "Please configure your Hubtel API credentials in settings." });
+        return;
+    }
+
     let recipients: string[] = [];
     let reportType: 'Single' | 'Bulk' | 'Manual' = 'Single';
 
@@ -109,15 +116,14 @@ export function SendSmsForm() {
         content: values.message,
     });
 
-    const newReport: Report = {
-      id: new Date().toISOString(),
-      date: new Date().toISOString(),
+    const newReport: Omit<Report, 'id' | 'createdAt'> = {
+      date: Timestamp.now(),
       type: reportType,
       recipientsCount: recipients.length,
       message: values.message,
       status: success ? "Sent" : "Failed",
     };
-    setReports([newReport, ...reports]);
+    await addReport(newReport as any);
     
     if (success) {
         toast({

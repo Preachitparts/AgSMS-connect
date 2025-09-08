@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useState, useMemo } from "react";
+import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { Report } from "@/lib/types";
 import {
   Table,
@@ -19,13 +19,8 @@ import { FileWarning } from "lucide-react";
 const ROWS_PER_PAGE = 10;
 
 export function ReportsClient() {
-  const [reports] = useLocalStorage<Report[]>("sms-reports", []);
-  const [hydrated, setHydrated] = useState(false);
+  const { data: reports, loading } = useFirestoreCollection<Report>("reports");
   const [currentPage, setCurrentPage] = useState(1);
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
 
   const totalPages = Math.ceil(reports.length / ROWS_PER_PAGE);
   const paginatedReports = useMemo(() => {
@@ -33,7 +28,7 @@ export function ReportsClient() {
     return reports.slice(startIndex, startIndex + ROWS_PER_PAGE);
   }, [reports, currentPage]);
 
-  if (!hydrated) {
+  if (loading) {
     return <div>Loading reports...</div>;
   }
   
@@ -64,7 +59,7 @@ export function ReportsClient() {
             {paginatedReports.map((report) => (
               <TableRow key={report.id}>
                 <TableCell className="font-medium whitespace-nowrap">
-                  {format(new Date(report.date), "dd MMM yyyy, HH:mm")}
+                  {format(report.date.toDate(), "dd MMM yyyy, HH:mm")}
                 </TableCell>
                 <TableCell>
                   <Badge variant="secondary">{report.type}</Badge>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { Report, Member } from "@/lib/types";
 import {
   Card,
@@ -16,16 +16,11 @@ import { ArrowUpRight, MessageSquare, Users, CheckCircle, FileWarning } from "lu
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function DashboardClient() {
-  const [reports] = useLocalStorage<Report[]>("sms-reports", []);
-  const [members] = useLocalStorage<Member[]>("sms-members", []);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setHydrated(true);
-  }, []);
-
-  if (!hydrated) {
-    return <DashboardSkeleton />;
+  const { data: reports, loading: reportsLoading } = useFirestoreCollection<Report>("reports");
+  const { data: members, loading: membersLoading } = useFirestoreCollection<Member>("members");
+  
+  if (reportsLoading || membersLoading) {
+      return <DashboardSkeleton />;
   }
 
   const totalMessagesSent = reports.reduce((acc, report) => acc + report.recipientsCount, 0);

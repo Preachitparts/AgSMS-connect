@@ -1,3 +1,5 @@
+import { Timestamp } from "firebase/firestore";
+
 export interface HubtelSettings {
   clientId: string;
   clientSecret: string;
@@ -5,8 +7,8 @@ export interface HubtelSettings {
 }
 
 export interface Report {
-  id: string;
-  date: string;
+  id?: string; // Firestore will generate this
+  date: Timestamp;
   type: 'Single' | 'Bulk' | 'Manual';
   recipientsCount: number;
   message: string;
@@ -14,17 +16,19 @@ export interface Report {
 }
 
 export interface Member {
-  id: string;
+  id?: string; // Firestore will generate this
   firstName: string;
   lastName: string;
   phone: string;
-  dob: string;
+  dob: Timestamp;
   location: string;
+  createdAt: Timestamp;
 }
 
 export interface Group {
-  id: string;
+  id?: string; // Firestore will generate this
   name: string;
   color: string;
   memberIds: string[];
+  createdAt: Timestamp;
 }

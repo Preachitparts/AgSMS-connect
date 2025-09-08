@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
 import { Loader2 } from "lucide-react";
 
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useFirestoreDocument } from "@/hooks/use-firestore-collection";
 import type { HubtelSettings } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { FormDescription, FormField, FormItem, FormLabel, FormMessage, FormControl } from "@/components/ui/form";
@@ -20,39 +20,54 @@ const formSchema = z.object({
   senderId: z.string().min(3, "Sender ID must be at least 3 characters.").max(11, "Sender ID cannot exceed 11 characters."),
 });
 
+const SETTINGS_DOC_ID = "hubtel-credentials";
+
 export function SettingsForm() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [settings, setSettings] = useLocalStorage<HubtelSettings>("hubtel-settings", {
-    clientId: "",
-    clientSecret: "",
-    senderId: "",
-  });
+  const { data: settings, loading, updateData, setData } = useFirestoreDocument<HubtelSettings>("settings", SETTINGS_DOC_ID);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: settings,
+    defaultValues: {
+        clientId: "",
+        clientSecret: "",
+        senderId: "",
+    },
   });
+
+  useEffect(() => {
+    if (settings) {
+        form.reset(settings);
+    }
+  }, [settings, form]);
   
   const clientIdValue = form.watch("clientId");
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    // Mock validation and saving
-    setTimeout(() => {
-      setSettings(values);
-      toast({
+    
+    if (settings) {
+        await updateData(values);
+    } else {
+        await setData(values);
+    }
+
+    toast({
         title: "Settings Saved",
         description: "Your Hubtel API credentials have been updated.",
-      });
-      setIsLoading(false);
-    }, 1000);
+    });
+    setIsLoading(false);
   }
   
   function looksCorrect(value: string) {
       if (!value) return null;
       if (value.length > 5) return <span className="text-green-600">Looks OK</span>;
       return <span className="text-destructive">Seems short</span>;
+  }
+
+  if (loading) {
+    return <div>Loading settings...</div>;
   }
 
   return (
