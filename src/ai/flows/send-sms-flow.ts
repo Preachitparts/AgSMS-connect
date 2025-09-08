@@ -1,11 +1,7 @@
-
 'use server';
 
 /**
  * @fileOverview A flow for sending SMS messages via the Hubtel API.
- * 
- * - sendSms - A function that handles the SMS sending process.
- * - SendSmsInput - The input type for the sendSms function.
  */
 
 import { ai } from '@/ai/genkit';
@@ -24,34 +20,35 @@ export type SendSmsInput = z.infer<typeof SendSmsInputSchema>;
 async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
   try {
     const auth = Buffer.from(`${input.clientId}:${input.clientSecret}`).toString('base64');
-    
-    // Hubtel's API sends one message per request for simplicity here.
-    // In a production scenario, you might use their batch sending endpoint.
-    for (const recipient of input.to) {
-      const response = await fetch('https://smsc.hubtel.com/v1/messages/send', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${auth}`,
-        },
-        body: JSON.stringify({
-          From: input.from,
-          To: recipient,
-          Content: input.content,
-        }),
-      });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error(`Failed to send SMS to ${recipient}:`, errorData);
-        // If one fails, we'll consider the whole batch failed for this example.
-        return false; 
-      }
+    // Hubtel bulk endpoint expects comma-separated numbers
+    const recipients = input.to.join(',');
+
+    const response = await fetch('https://smsc.hubtel.com/v1/messages/send', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        From: input.from,
+        To: recipients,
+        Content: input.content,
+      }).toString(),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Hubtel API Error:`, errorText);
+      return false;
     }
-    
+
+    const result = await response.json();
+    console.log(`Message sent:`, result);
+
     return true;
   } catch (error) {
-    console.error('Error sending SMS via Hubtel:', error);
+    console.error('Unexpected error sending SMS:', error);
     return false;
   }
 }
