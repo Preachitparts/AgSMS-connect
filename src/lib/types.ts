@@ -1,9 +1,11 @@
 import { Timestamp } from "firebase/firestore";
 
 export interface HubtelSettings {
+  id?: string;
   clientId: string;
   clientSecret: string;
   senderId: string;
+  createdAt: Timestamp;
 }
 
 export interface Report {
@@ -13,6 +15,7 @@ export interface Report {
   recipientsCount: number;
   message: string;
   status: 'Sent' | 'Failed';
+  createdAt: Timestamp;
 }
 
 export interface Member {

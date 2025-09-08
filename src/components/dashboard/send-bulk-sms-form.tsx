@@ -29,7 +29,7 @@ export function SendBulkSmsForm() {
   const [isLoading, setIsLoading] = useState(false);
   
   const { addData: addReport } = useFirestoreCollection<Report>("reports");
-  const { data: settings } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
+  const { data: settings, loading: settingsLoading } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
   const { data: groups, loading: groupsLoading } = useFirestoreCollection<Group>("groups");
   const { data: members, loading: membersLoading } = useFirestoreCollection<Member>("members");
 
@@ -83,6 +83,7 @@ export function SendBulkSmsForm() {
       recipientsCount: groupMemberNumbers.length,
       message: values.message,
       status: success ? "Sent" : "Failed",
+      createdAt: Timestamp.now()
     };
     await addReport(newReport as any);
     
@@ -101,6 +102,10 @@ export function SendBulkSmsForm() {
     }
     
     setIsLoading(false);
+  }
+
+  if (settingsLoading) {
+      return <p>Loading configuration...</p>
   }
 
   if (!isConfigured) {
@@ -139,7 +144,7 @@ export function SendBulkSmsForm() {
                     </FormControl>
                     <SelectContent>
                     {groups.map((group) => (
-                        <SelectItem key={group.id} value={group.id}>{`${group.name} (${group.memberIds.length} members)`}</SelectItem>
+                        <SelectItem key={group.id} value={group.id!}>{`${group.name} (${group.memberIds.length} members)`}</SelectItem>
                     ))}
                     </SelectContent>
                 </Select>

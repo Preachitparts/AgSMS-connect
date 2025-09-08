@@ -28,7 +28,7 @@ export function SendManualSmsForm() {
   const [isLoading, setIsLoading] = useState(false);
   
   const { addData: addReport } = useFirestoreCollection<Report>("reports");
-  const { data: settings } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
+  const { data: settings, loading: settingsLoading } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -78,6 +78,7 @@ export function SendManualSmsForm() {
       recipientsCount: numbers.length,
       message: values.message,
       status: success ? "Sent" : "Failed",
+      createdAt: Timestamp.now()
     };
     await addReport(newReport as any);
     
@@ -96,6 +97,10 @@ export function SendManualSmsForm() {
     }
     
     setIsLoading(false);
+  }
+
+  if (settingsLoading) {
+      return <p>Loading configuration...</p>
   }
 
   if (!isConfigured) {

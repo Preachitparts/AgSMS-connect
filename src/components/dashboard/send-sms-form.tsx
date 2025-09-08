@@ -9,7 +9,7 @@ import { Loader2, AlertCircle } from "lucide-react";
 import { Timestamp } from "firebase/firestore";
 
 import { useFirestoreCollection, useFirestoreDocument } from "@/hooks/use-firestore-collection";
-import type { Report, HubtelSettings, Group, Member } from "@/lib/types";
+import type { Report, HubtelSettings, Member } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,7 +29,7 @@ export function SendSmsForm() {
   const [isLoading, setIsLoading] = useState(false);
   
   const { addData: addReport } = useFirestoreCollection<Report>("reports");
-  const { data: settings } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
+  const { data: settings, loading: settingsLoading } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
   const { data: members, loading: membersLoading } = useFirestoreCollection<Member>("members");
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -65,6 +65,7 @@ export function SendSmsForm() {
       recipientsCount: 1,
       message: values.message,
       status: success ? "Sent" : "Failed",
+      createdAt: Timestamp.now()
     };
     await addReport(newReport as any);
     
@@ -83,6 +84,10 @@ export function SendSmsForm() {
     }
     
     setIsLoading(false);
+  }
+
+  if (settingsLoading) {
+      return <p>Loading configuration...</p>;
   }
 
   if (!isConfigured) {
