@@ -4,13 +4,13 @@ import { getFirestore } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: "TODO: Add your API key",
-  authDomain: "agchurch-sms.firebaseapp.com",
-  projectId: "agchurch-sms",
-  storageBucket: "agchurch-sms.appspot.com",
-  messagingSenderId: "TODO: Add your messaging sender ID",
-  appId: "TODO: Add your app ID",
-  measurementId: "TODO: Add your measurement ID"
+  "projectId": "studio-8294738477-34b27",
+  "appId": "1:715141946624:web:11b9006af080ce5c2967e5",
+  "storageBucket": "studio-8294738477-34b27.firebasestorage.app",
+  "apiKey": "AIzaSyBeqDEM2aiRLpMOxIhKa9rgMEleCO0-oQY",
+  "authDomain": "studio-8294738477-34b27.firebaseapp.com",
+  "measurementId": "",
+  "messagingSenderId": "715141946624"
 };
 
 // Initialize Firebase
