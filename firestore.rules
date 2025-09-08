@@ -1,23 +1,19 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Members can be read and written by any authenticated user.
+    // Allow read/write access to any authenticated user for these collections
     match /members/{memberId} {
       allow read, write: if request.auth != null;
     }
 
-    // Groups can be read and written by any authenticated user.
     match /groups/{groupId} {
       allow read, write: if request.auth != null;
     }
 
-    // Reports can be created and read by any authenticated user.
-    // We can make this more restrictive later if needed (e.g., only allow create).
     match /reports/{reportId} {
       allow read, write: if request.auth != null;
     }
 
-    // Settings can be read and written by any authenticated user.
     match /settings/{settingId} {
       allow read, write: if request.auth != null;
     }
