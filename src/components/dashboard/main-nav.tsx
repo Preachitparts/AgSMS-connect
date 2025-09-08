@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Send, FileText, Settings, Users, FolderKanban } from "lucide-react";
+import { LayoutDashboard, Send, FileText, Settings, Users, FolderKanban, MessageSquare, ListTree, PenSquare } from "lucide-react";
 
 import {
   SidebarMenu,
@@ -14,7 +14,9 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { href: "/dashboard/send", icon: Send, label: "Send SMS" },
+  { href: "/dashboard/send/single", icon: MessageSquare, label: "Single SMS" },
+  { href: "/dashboard/send/bulk", icon: Send, label: "Bulk SMS" },
+  { href: "/dashboard/send/manual", icon: PenSquare, label: "Manual SMS" },
   { href: "/dashboard/reports", icon: FileText, label: "Reports" },
   { href: "/dashboard/groups", icon: FolderKanban, label: "Groups" },
   { href: "/dashboard/members", icon: Users, label: "Members" },
@@ -29,6 +31,17 @@ export function MainNav({ className, ...props }: React.HTMLAttributes<HTMLElemen
     setOpenMobile(false);
   };
 
+  const isActive = (href: string) => {
+    if (href === "/dashboard") {
+      return pathname === href;
+    }
+    if (href.startsWith("/dashboard/send")) {
+        return pathname.startsWith("/dashboard/send")
+    }
+    return pathname.startsWith(href);
+  };
+
+
   return (
     <nav className={cn("flex flex-col", className)} {...props}>
       <SidebarMenu>
@@ -37,7 +50,7 @@ export function MainNav({ className, ...props }: React.HTMLAttributes<HTMLElemen
             <Link href={item.href} passHref legacyBehavior>
               <SidebarMenuButton
                 as="a"
-                isActive={pathname.startsWith(item.href) && (item.href !== "/dashboard" || pathname === "/dashboard")}
+                isActive={isActive(item.href)}
                 tooltip={item.label}
                 onClick={handleLinkClick}
               >
