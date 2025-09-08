@@ -3,14 +3,13 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, FormProvider } from "react-hook-form"
 import * as z from "zod"
 import { Loader2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
@@ -55,7 +54,7 @@ export function LoginForm() {
   return (
     <Card>
       <CardContent className="p-6">
-        <Form {...form}>
+        <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
@@ -88,7 +87,7 @@ export function LoginForm() {
               Sign In
             </Button>
           </form>
-        </Form>
+        </FormProvider>
       </CardContent>
     </Card>
   )

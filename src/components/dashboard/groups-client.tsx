@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import type { Group, Member } from "@/lib/types";
 import { Plus, Trash2, UserPlus, X } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
@@ -26,7 +26,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
@@ -143,7 +142,7 @@ export function GroupsClient() {
                 Enter a name for your new contact group.
               </DialogDescription>
             </DialogHeader>
-            <Form {...form}>
+            <FormProvider {...form}>
               <form onSubmit={form.handleSubmit(handleCreateGroup)} className="space-y-4">
                 <FormField
                   control={form.control}
@@ -185,7 +184,7 @@ export function GroupsClient() {
                   <Button type="submit">Create Group</Button>
                 </DialogFooter>
               </form>
-            </Form>
+            </FormProvider>
           </DialogContent>
         </Dialog>
       </div>
@@ -242,7 +241,7 @@ export function GroupsClient() {
                     <DialogHeader>
                       <DialogTitle>Assign Member to {group.name}</DialogTitle>
                     </DialogHeader>
-                    <Form {...assignMemberForm}>
+                    <FormProvider {...assignMemberForm}>
                       <form
                         onSubmit={assignMemberForm.handleSubmit((values) => handleAssignMember(group.id, values))}
                         className="space-y-4"
@@ -277,7 +276,7 @@ export function GroupsClient() {
                           <Button type="submit">Assign Member</Button>
                         </DialogFooter>
                       </form>
-                    </Form>
+                    </FormProvider>
                   </DialogContent>
                 </Dialog>
               </CardFooter>

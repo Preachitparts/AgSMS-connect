@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import type { Member, Group } from "@/lib/types";
-import { useForm } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Plus, Trash2 } from "lucide-react";
@@ -33,7 +33,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
@@ -148,7 +147,7 @@ export function MembersClient() {
                   Enter the details of the new contact.
                 </DialogDescription>
               </DialogHeader>
-              <Form {...form}>
+              <FormProvider {...form}>
                 <form onSubmit={form.handleSubmit(handleCreateMember)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
@@ -277,7 +276,7 @@ export function MembersClient() {
                     <Button type="submit">Add Member</Button>
                   </DialogFooter>
                 </form>
-              </Form>
+              </FormProvider>
             </DialogContent>
           </Dialog>
         </div>

@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
 import { Loader2, AlertCircle } from "lucide-react";
 
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import type { Report, HubtelSettings, Group, Member } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -129,7 +129,7 @@ export function SendSmsForm() {
   }
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         <Tabs defaultValue="single" onValueChange={(value) => setSendMode(value as SendMode)}>
           <TabsList>
@@ -228,6 +228,6 @@ export function SendSmsForm() {
           Send Message
         </Button>
       </form>
-    </Form>
+    </FormProvider>
   );
 }
