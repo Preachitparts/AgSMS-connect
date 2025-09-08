@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import {
   SidebarProvider,
@@ -13,8 +15,25 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
 import Link from "next/link";
+import { auth } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      toast({ title: "Logged Out", description: "You have been successfully logged out." });
+      router.push("/");
+    } catch (error) {
+      toast({ variant: "destructive", title: "Logout Failed", description: "Could not log you out. Please try again." });
+    }
+  };
+
   return (
     <SidebarProvider>
       <Sidebar>
@@ -28,11 +47,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <MainNav />
         </SidebarContent>
         <SidebarFooter>
-          <Button variant="ghost" className="w-full justify-start gap-2" asChild>
-            <Link href="/">
+          <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleSignOut}>
               <LogOut />
               <span>Logout</span>
-            </Link>
           </Button>
         </SidebarFooter>
       </Sidebar>
