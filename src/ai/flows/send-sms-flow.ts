@@ -32,7 +32,7 @@ async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
       },
       body: new URLSearchParams({
         From: input.from,
-        To: recipients,
+        To: recipients, // ✅ bulk numbers
         Content: input.content,
       }).toString(),
     });
@@ -53,9 +53,9 @@ async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
   }
 }
 
-const sendSmsFlow = ai.defineFlow(
+export const sendSms = ai.defineFlow(
   {
-    name: 'sendSmsFlow',
+    name: 'sendSms',
     inputSchema: SendSmsInputSchema,
     outputSchema: z.boolean(),
   },
@@ -63,8 +63,3 @@ const sendSmsFlow = ai.defineFlow(
     return await sendHubtelSms(input);
   }
 );
-
-
-export async function sendSms(input: SendSmsInput): Promise<boolean> {
-    return sendSmsFlow(input);
-}
