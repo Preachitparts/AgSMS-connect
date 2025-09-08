@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -16,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
+import { sendSms } from "@/ai/flows/send-sms-flow";
 
 const formSchema = z.object({
   message: z.string().min(1, "Message cannot be empty.").max(160, "Message cannot exceed 160 characters."),
@@ -49,8 +51,8 @@ export function SendSmsForm() {
 
   const isConfigured = settings.clientId && settings.clientSecret && settings.senderId;
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    let recipientsCount = 0;
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    let recipients: string[] = [];
     let reportType: 'Single' | 'Bulk' | 'Manual' = 'Single';
 
     if (sendMode === "single") {
@@ -58,7 +60,7 @@ export function SendSmsForm() {
             form.setError("singleNumber", { type: "manual", message: "Please select a valid member." });
             return;
         }
-        recipientsCount = 1;
+        recipients = [values.singleNumber];
         reportType = 'Single';
     } else if (sendMode === 'manual') {
         if (!values.manualNumbers) {
@@ -70,7 +72,7 @@ export function SendSmsForm() {
             form.setError("manualNumbers", { type: "manual", message: "Please enter valid, comma-separated phone numbers." });
             return;
         }
-        recipientsCount = numbers.length;
+        recipients = numbers;
         reportType = 'Manual';
     } else if (sendMode === 'bulk') {
         if (!values.groupId) {
@@ -78,11 +80,17 @@ export function SendSmsForm() {
             return;
         }
         const selectedGroup = groups.find(g => g.id === values.groupId);
-        recipientsCount = selectedGroup?.memberIds.length || 0;
+        const groupMemberNumbers = selectedGroup?.memberIds.map(id => members.find(m => m.id === id)?.phone).filter((p): p is string => !!p) || [];
+        recipients = groupMemberNumbers;
         reportType = 'Bulk';
     }
 
-    if (recipientsCount > 100) {
+    if (recipients.length === 0) {
+        toast({ variant: "destructive", title: "No Recipients", description: "There are no valid phone numbers to send to." });
+        return;
+    }
+
+    if (recipients.length > 100) {
       toast({
         variant: "destructive",
         title: "Limit Exceeded",
@@ -93,21 +101,38 @@ export function SendSmsForm() {
 
     setIsLoading(true);
     
+    const success = await sendSms({
+        clientId: settings.clientId,
+        clientSecret: settings.clientSecret,
+        from: settings.senderId,
+        to: recipients,
+        content: values.message,
+    });
+
     const newReport: Report = {
       id: new Date().toISOString(),
       date: new Date().toISOString(),
       type: reportType,
-      recipientsCount,
+      recipientsCount: recipients.length,
       message: values.message,
-      status: "Sent",
+      status: success ? "Sent" : "Failed",
     };
     setReports([newReport, ...reports]);
-
-    toast({
-      title: "Message Sent!",
-      description: `${recipientsCount} message(s) have been queued for delivery.`,
-    });
-    form.reset();
+    
+    if (success) {
+        toast({
+            title: "Message Sent!",
+            description: `${recipients.length} message(s) have been dispatched for delivery.`,
+        });
+        form.reset();
+    } else {
+         toast({
+            variant: "destructive",
+            title: "Send Failed",
+            description: "Could not send the message. Please check your API settings and Hubtel account.",
+        });
+    }
+    
     setIsLoading(false);
   }
 
