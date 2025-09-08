@@ -12,6 +12,7 @@ export function useFirestoreCollection<T extends CollectionType>(collectionName:
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        // The orderBy clause is crucial for Firestore security rules to work correctly with authenticated reads.
         const q = query(collection(db, collectionName), orderBy("createdAt", "desc"));
 
         const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -22,7 +23,7 @@ export function useFirestoreCollection<T extends CollectionType>(collectionName:
             setData(items);
             setLoading(false);
         }, (error) => {
-            console.error("Error fetching collection: ", error);
+            console.error(`Error fetching collection ${collectionName}: `, error);
             setLoading(false);
         });
 
