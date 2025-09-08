@@ -11,7 +11,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-export const SendSmsInputSchema = z.object({
+const SendSmsInputSchema = z.object({
   clientId: z.string().describe('The Hubtel API Client ID.'),
   clientSecret: z.string().describe('The Hubtel API Client Secret.'),
   from: z.string().describe('The sender ID for the SMS.'),
