@@ -13,13 +13,13 @@ import type { Report, HubtelSettings, Group, Member } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import { sendSms } from "@/ai/flows/send-sms-flow";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import EmojiPicker, { EmojiClickData } from "emoji-picker-react";
+import { Combobox } from "../ui/combobox";
 
 const formSchema = z.object({
   message: z.string().min(1, "Message cannot be empty.").max(480, "Message cannot exceed 480 characters."),
@@ -141,6 +141,11 @@ export function SendBulkSmsForm() {
   if (groupsLoading || membersLoading) {
       return <p>Loading data...</p>
   }
+  
+  const groupOptions = groups.map(group => ({
+      value: group.id!,
+      label: `${group.name} (${group.memberIds.length} members)`
+  }));
 
   return (
     <FormProvider {...form}>
@@ -149,21 +154,16 @@ export function SendBulkSmsForm() {
             control={form.control}
             name="groupId"
             render={({ field }) => (
-                <FormItem>
-                <FormLabel>Contact Group</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select a group to send to" />
-                    </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                    {groups.map((group) => (
-                        <SelectItem key={group.id} value={group.id!}>{`${group.name} (${group.memberIds.length} members)`}</SelectItem>
-                    ))}
-                    </SelectContent>
-                </Select>
-                <FormMessage />
+                <FormItem className="flex flex-col">
+                    <FormLabel>Contact Group</FormLabel>
+                    <Combobox
+                        options={groupOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select a group..."
+                        searchPlaceholder="Search for a group..."
+                    />
+                    <FormMessage />
                 </FormItem>
             )}
             />

@@ -13,13 +13,13 @@ import type { Report, HubtelSettings, Member } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import { sendSms } from "@/ai/flows/send-sms-flow";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import EmojiPicker, { EmojiClickData } from "emoji-picker-react";
+import { Combobox } from "../ui/combobox";
 
 const formSchema = z.object({
   message: z.string().min(1, "Message cannot be empty.").max(480, "Message cannot exceed 480 characters."),
@@ -122,6 +122,11 @@ export function SendSmsForm() {
   if (membersLoading) {
       return <p>Loading members...</p>
   }
+  
+  const memberOptions = members.map((member) => ({
+      value: member.phone,
+      label: `${member.firstName} ${member.lastName} (${member.phone})`,
+  }));
 
   return (
     <FormProvider {...form}>
@@ -130,22 +135,15 @@ export function SendSmsForm() {
             control={form.control}
             name="recipient"
             render={({ field }) => (
-            <FormItem>
+            <FormItem className="flex flex-col">
                 <FormLabel>Select Member</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                    <SelectTrigger>
-                    <SelectValue placeholder="Select a member to send to" />
-                    </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                    {members.map((member) => (
-                        <SelectItem key={member.id} value={member.phone}>
-                        {`${member.firstName} ${member.lastName} (${member.phone})`}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-                </Select>
+                <Combobox
+                    options={memberOptions}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select a member..."
+                    searchPlaceholder="Search for a member..."
+                />
                 <FormMessage />
             </FormItem>
             )}
