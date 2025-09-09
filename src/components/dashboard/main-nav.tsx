@@ -34,12 +34,12 @@ export function MainNav({ className, ...props }: React.HTMLAttributes<HTMLElemen
   };
 
   const isActive = (href: string) => {
+    // For the main dashboard, we want an exact match.
     if (href === "/dashboard") {
       return pathname === href;
     }
-    if (href.startsWith("/dashboard/send")) {
-        return pathname.startsWith("/dashboard/send")
-    }
+    // For all other main links, we check if the path starts with the href.
+    // This handles nested routes correctly.
     return pathname.startsWith(href);
   };
 
