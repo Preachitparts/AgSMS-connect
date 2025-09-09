@@ -4,44 +4,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Default to denying access to all documents
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // Allow authenticated users to read and write to the 'members' collection.
-    // The .indexOn rule allows us to query members ordered by their creation date.
-    match /members/{memberId} {
-      allow read, write: if request.auth != null;
-
-      index {
-        on: "createdAt"
-      }
-    }
-
-    // Allow authenticated users to read and write to the 'groups' collection.
-    // The .indexOn rule allows us to query groups ordered by their creation date.
-    match /groups/{groupId} {
-      allow read, write: if request.auth != null;
-      
-      index {
-        on: "createdAt"
-      }
-    }
-
-    // Allow authenticated users to read and write to the 'reports' collection.
-    // The .indexOn rule allows us to query reports ordered by their creation date.
-    match /reports/{reportId} {
-      allow read, write: if request.auth != null;
-      
-      index {
-        on: "createdAt"
-      }
-    }
-
-    // Allow authenticated users to read and write to the 'settings' collection.
-    // This collection is accessed by a specific document ID, so it doesn't need an index rule for queries.
-    match /settings/{settingsId} {
+    // Allow read/write access to any document in any collection for authenticated users.
+    // This is a simple rule for applications where any signed-in user is an admin.
+    match /{collection}/{document=**} {
       allow read, write: if request.auth != null;
     }
   }
