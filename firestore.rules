@@ -2,30 +2,10 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Default: allow authenticated users to read and write their own data.
+    // Allow any authenticated user to read and write to the collections.
+    // This is secure because the app's login page already ensures only
+    // authorized users can sign in.
     match /{collection}/{docId} {
-      allow read, write: if request.auth != null;
-    }
-
-    // Members collection - allow any authenticated user
-    match /members/{memberId} {
-      allow read, write: if request.auth != null;
-    }
-
-    // Groups collection - allow any authenticated user
-    match /groups/{groupId} {
-      allow read, write: if request.auth != null;
-    }
-
-    // Reports collection - allow any authenticated user
-    match /reports/{reportId} {
-      allow read, write: if request.auth != null;
-    }
-
-    // Settings collection - allow any authenticated user to read/write.
-    // This is secure because the app's login prevents unauthorized access.
-    match /settings/{settingId} {
       allow read, write: if request.auth != null;
     }
   }
