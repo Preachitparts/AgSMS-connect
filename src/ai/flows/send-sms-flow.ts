@@ -19,28 +19,34 @@ export type SendSmsInput = z.infer<typeof SendSmsInputSchema>;
 
 async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
   try {
-    const recipients = input.to.join(',');
-    const url = new URL('https://smsc.hubtel.com/v1/messages/send');
-    url.searchParams.append('From', input.from);
-    url.searchParams.append('To', recipients);
-    url.searchParams.append('Content', input.content);
-    url.searchParams.append('ClientId', input.clientId);
-    url.searchParams.append('ClientSecret', input.clientSecret);
+    const auth = Buffer.from(`${input.clientId}:${input.clientSecret}`).toString('base64');
 
-    const response = await fetch(url.toString(), {
-      method: 'GET',
+    // Hubtel bulk sending uses comma-separated phone numbers
+    const recipients = input.to.join(',');
+
+    const response = await fetch('https://smsc.hubtel.com/v1/messages/send', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        From: input.from,
+        To: recipients,
+        Content: input.content,
+      }).toString(),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`Hubtel API Error (${response.status}):`, errorText);
+      console.error(`Hubtel API Error:`, errorText);
       return false;
     }
 
     const result = await response.json();
-    console.log(`Message sent successfully:`, result);
+    console.log(`Hubtel API Success:`, result);
+
     return true;
-    
   } catch (error) {
     console.error('Unexpected error sending SMS:', error);
     return false;
