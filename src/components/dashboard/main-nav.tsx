@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Send, FileText, Settings, Users, FolderKanban, MessageSquare, ListTree, PenSquare } from "lucide-react";
+import { LayoutDashboard, Send, FileText, Settings, Users, FolderKanban, MessageSquare, PenSquare, Cake } from "lucide-react";
 
 import {
   SidebarMenu,
@@ -19,6 +19,7 @@ const navItems = [
   { href: "/dashboard/send/bulk", icon: Send, label: "Bulk SMS" },
   { href: "/dashboard/send/manual", icon: PenSquare, label: "Manual SMS" },
   { href: "/dashboard/reports", icon: FileText, label: "Reports" },
+  { href: "/dashboard/birthdays", icon: Cake, label: "Birthdays" },
   { href: "/dashboard/groups", icon: FolderKanban, label: "Groups" },
   { href: "/dashboard/members", icon: Users, label: "Members" },
   { href: "/dashboard/settings", icon: Settings, label: "Settings" },

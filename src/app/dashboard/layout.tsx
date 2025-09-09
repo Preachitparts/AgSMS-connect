@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -9,6 +10,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarInset,
+  SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { Icons } from "@/components/icons";
 import { MainNav } from "@/components/dashboard/main-nav";
@@ -20,6 +22,7 @@ import { auth } from "@/lib/firebase";
 import { signOut, onAuthStateChanged, User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { UpcomingBirthdays } from "@/components/dashboard/upcoming-birthdays";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -74,6 +77,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <MainNav />
+          <SidebarSeparator />
+          <UpcomingBirthdays />
         </SidebarContent>
         <SidebarFooter>
           <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleSignOut}>
