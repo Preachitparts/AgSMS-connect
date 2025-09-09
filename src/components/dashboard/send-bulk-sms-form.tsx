@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
@@ -69,39 +69,48 @@ export function SendBulkSmsForm() {
 
     setIsLoading(true);
     
-    const success = await sendSms({
-        clientId: settings.clientId,
-        clientSecret: settings.clientSecret,
-        from: settings.senderId,
-        to: groupMemberNumbers,
-        content: values.message,
-    });
+    try {
+      const results = await sendSms({
+          from: settings.senderId,
+          to: groupMemberNumbers,
+          content: values.message,
+      });
 
-    const newReport: Omit<Report, 'id' | 'createdAt'> = {
-      date: Timestamp.now(),
-      type: 'Bulk',
-      recipientsCount: groupMemberNumbers.length,
-      message: values.message,
-      status: success ? "Sent" : "Failed",
-      createdAt: Timestamp.now()
-    };
-    await addReport(newReport as any);
-    
-    if (success) {
-        toast({
-            title: "Message Sent!",
-            description: `${groupMemberNumbers.length} message(s) have been dispatched for delivery.`,
-        });
-        form.reset();
-    } else {
-         toast({
-            variant: "destructive",
-            title: "Send Failed",
-            description: "Could not send the message. Please check your API settings and Hubtel account.",
-        });
+      const successfulSends = results.filter(r => r.success).length;
+      const failedSends = results.length - successfulSends;
+
+      const newReport: Omit<Report, 'id' | 'createdAt'> = {
+        date: Timestamp.now(),
+        type: 'Bulk',
+        recipientsCount: results.length,
+        message: values.message,
+        status: failedSends > 0 ? "Failed" : "Sent",
+        createdAt: Timestamp.now()
+      };
+      await addReport(newReport as any);
+      
+      if (failedSends > 0) {
+          toast({
+              variant: "destructive",
+              title: "Partial Failure",
+              description: `${successfulSends} sent, ${failedSends} failed. Check the console for details.`,
+          });
+      } else {
+          toast({
+              title: "All Messages Sent!",
+              description: `${successfulSends} message(s) have been dispatched for delivery.`,
+          });
+          form.reset();
+      }
+    } catch (error: any) {
+       toast({
+          variant: "destructive",
+          title: "An Error Occurred",
+          description: error.message || "An unexpected error occurred. Please try again.",
+      });
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   }
 
   if (settingsLoading) {

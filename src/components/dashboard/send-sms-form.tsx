@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
@@ -51,39 +51,47 @@ export function SendSmsForm() {
 
     setIsLoading(true);
     
-    const success = await sendSms({
-        clientId: settings.clientId,
-        clientSecret: settings.clientSecret,
-        from: settings.senderId,
-        to: [values.recipient],
-        content: values.message,
-    });
-
-    const newReport: Omit<Report, 'id' | 'createdAt'> = {
-      date: Timestamp.now(),
-      type: 'Single',
-      recipientsCount: 1,
-      message: values.message,
-      status: success ? "Sent" : "Failed",
-      createdAt: Timestamp.now()
-    };
-    await addReport(newReport as any);
-    
-    if (success) {
-        toast({
-            title: "Message Sent!",
-            description: `Message has been dispatched for delivery.`,
+    try {
+        const results = await sendSms({
+            from: settings.senderId,
+            to: [values.recipient],
+            content: values.message,
         });
-        form.reset();
-    } else {
+
+        const failedSends = results.filter(r => !r.success);
+
+        const newReport: Omit<Report, 'id' | 'createdAt'> = {
+          date: Timestamp.now(),
+          type: 'Single',
+          recipientsCount: 1,
+          message: values.message,
+          status: failedSends.length > 0 ? "Failed" : "Sent",
+          createdAt: Timestamp.now()
+        };
+        await addReport(newReport as any);
+        
+        if (failedSends.length > 0) {
+            toast({
+                variant: "destructive",
+                title: "Send Failed",
+                description: `Could not send message. Error: ${failedSends[0].error}`,
+            });
+        } else {
+            toast({
+                title: "Message Sent!",
+                description: `Message has been dispatched for delivery.`,
+            });
+            form.reset();
+        }
+    } catch (error: any) {
          toast({
             variant: "destructive",
-            title: "Send Failed",
-            description: "Could not send the message. Please check your API settings and Hubtel account.",
+            title: "An Error Occurred",
+            description: error.message || "An unexpected error occurred. Please try again.",
         });
+    } finally {
+        setIsLoading(false);
     }
-    
-    setIsLoading(false);
   }
 
   if (settingsLoading) {
@@ -161,4 +169,3 @@ export function SendSmsForm() {
     </FormProvider>
   );
 }
-

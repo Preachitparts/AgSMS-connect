@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
@@ -64,39 +64,48 @@ export function SendManualSmsForm() {
 
     setIsLoading(true);
     
-    const success = await sendSms({
-        clientId: settings.clientId,
-        clientSecret: settings.clientSecret,
-        from: settings.senderId,
-        to: numbers,
-        content: values.message,
-    });
+    try {
+      const results = await sendSms({
+          from: settings.senderId,
+          to: numbers,
+          content: values.message,
+      });
 
-    const newReport: Omit<Report, 'id' | 'createdAt'> = {
-      date: Timestamp.now(),
-      type: 'Manual',
-      recipientsCount: numbers.length,
-      message: values.message,
-      status: success ? "Sent" : "Failed",
-      createdAt: Timestamp.now()
-    };
-    await addReport(newReport as any);
-    
-    if (success) {
+      const successfulSends = results.filter(r => r.success).length;
+      const failedSends = results.length - successfulSends;
+
+      const newReport: Omit<Report, 'id' | 'createdAt'> = {
+        date: Timestamp.now(),
+        type: 'Manual',
+        recipientsCount: results.length,
+        message: values.message,
+        status: failedSends > 0 ? "Failed" : "Sent",
+        createdAt: Timestamp.now()
+      };
+      await addReport(newReport as any);
+
+      if (failedSends > 0) {
+          toast({
+              variant: "destructive",
+              title: "Partial Failure",
+              description: `${successfulSends} sent, ${failedSends} failed. Check the console for details.`,
+          });
+      } else {
+          toast({
+              title: "All Messages Sent!",
+              description: `${successfulSends} message(s) have been dispatched for delivery.`,
+          });
+          form.reset();
+      }
+    } catch (error: any) {
         toast({
-            title: "Message Sent!",
-            description: `${numbers.length} message(s) have been dispatched for delivery.`,
-        });
-        form.reset();
-    } else {
-         toast({
             variant: "destructive",
-            title: "Send Failed",
-            description: "Could not send the message. Please check your API settings and Hubtel account.",
+            title: "An Error Occurred",
+            description: error.message || "An unexpected error occurred. Please try again.",
         });
+    } finally {
+        setIsLoading(false);
     }
-    
-    setIsLoading(false);
   }
 
   if (settingsLoading) {
