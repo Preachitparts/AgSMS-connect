@@ -19,20 +19,16 @@ export type SendSmsInput = z.infer<typeof SendSmsInputSchema>;
 
 async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
   try {
-    const auth = Buffer.from(`${input.clientId}:${input.clientSecret}`).toString('base64');
     const recipients = input.to.join(',');
+    const url = new URL('https://smsc.hubtel.com/v1/messages/send');
+    url.searchParams.append('From', input.from);
+    url.searchParams.append('To', recipients);
+    url.searchParams.append('Content', input.content);
+    url.searchParams.append('ClientId', input.clientId);
+    url.searchParams.append('ClientSecret', input.clientSecret);
 
-    const response = await fetch('https://smsc.hubtel.com/v1/messages/send', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${auth}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        From: input.from,
-        To: recipients,
-        Content: input.content,
-      }),
+    const response = await fetch(url.toString(), {
+      method: 'GET',
     });
 
     if (!response.ok) {
@@ -43,8 +39,8 @@ async function sendHubtelSms(input: SendSmsInput): Promise<boolean> {
 
     const result = await response.json();
     console.log(`Message sent successfully:`, result);
-
     return true;
+    
   } catch (error) {
     console.error('Unexpected error sending SMS:', error);
     return false;
