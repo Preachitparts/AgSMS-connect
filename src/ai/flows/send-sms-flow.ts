@@ -7,9 +7,9 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
 import type { HubtelSettings } from '@/lib/types';
+import { adminDb } from '@/lib/firebase-admin';
+
 
 const SendSmsInputSchema = z.object({
   from: z.string().describe('The sender ID for the SMS.'),
@@ -31,9 +31,9 @@ export type SendSmsOutput = z.infer<typeof SendSmsOutputSchema>;
 
 
 async function sendHubtelSmsIndividually(input: SendSmsInput): Promise<SendSmsOutput> {
-  const settingsDoc = await getDoc(doc(db, 'settings', 'hubtel-credentials'));
+  const settingsDoc = await adminDb.collection('settings').doc('hubtel-credentials').get();
 
-  if (!settingsDoc.exists()) {
+  if (!settingsDoc.exists) {
     throw new Error('Hubtel API settings not found in database. Please configure them on the Settings page.');
   }
   const settings = settingsDoc.data() as HubtelSettings;
