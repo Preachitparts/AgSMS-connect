@@ -5,7 +5,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, Smile } from "lucide-react";
 import { Timestamp } from "firebase/firestore";
 
 import { useFirestoreCollection, useFirestoreDocument } from "@/hooks/use-firestore-collection";
@@ -18,9 +18,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import { sendSms } from "@/ai/flows/send-sms-flow";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import EmojiPicker, { EmojiClickData } from "emoji-picker-react";
 
 const formSchema = z.object({
-  message: z.string().min(1, "Message cannot be empty.").max(160, "Message cannot exceed 160 characters."),
+  message: z.string().min(1, "Message cannot be empty.").max(480, "Message cannot exceed 480 characters."),
   recipient: z.string().min(1, "You must select a recipient."),
 });
 
@@ -42,6 +44,10 @@ export function SendSmsForm() {
 
   const messageValue = form.watch("message");
   const isConfigured = settings && settings.clientId && settings.clientSecret && settings.senderId;
+
+  function handleEmojiClick(emojiData: EmojiClickData) {
+    form.setValue("message", form.getValues("message") + emojiData.emoji);
+  }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!isConfigured) {
@@ -149,12 +155,24 @@ export function SendSmsForm() {
           name="message"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Message</FormLabel>
+              <div className="flex items-center justify-between">
+                <FormLabel>Message</FormLabel>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant="outline" size="icon" className="h-7 w-7">
+                            <Smile className="h-4 w-4"/>
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                        <EmojiPicker onEmojiClick={handleEmojiClick} />
+                    </PopoverContent>
+                </Popover>
+              </div>
               <FormControl>
                 <Textarea placeholder="Type your message here..." className="min-h-[120px]" {...field} />
               </FormControl>
               <div className="text-right text-sm text-muted-foreground">
-                {messageValue.length}/160
+                {messageValue.length}/480
               </div>
               <FormMessage />
             </FormItem>
