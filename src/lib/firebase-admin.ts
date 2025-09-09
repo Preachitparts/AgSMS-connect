@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin';
+import 'dotenv/config';
 
 const serviceAccount = {
   projectId: process.env.FIREBASE_PROJECT_ID,
