@@ -1,13 +1,16 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import * as XLSX from "xlsx";
 import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { Member, Group } from "@/lib/types";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Plus, Trash2, Edit } from "lucide-react";
+import { Plus, Trash2, Edit, FileDown, Search } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -33,6 +36,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   FormControl,
   FormField,
@@ -67,12 +76,20 @@ const years = Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i
 const months = Array.from({ length: 12 }, (_, i) => i + 1);
 const days = Array.from({ length: 31 }, (_, i) => i + 1);
 
+const ROWS_PER_PAGE = 10;
+
 export function MembersClient() {
   const { toast } = useToast();
   const { data: members, addData: addMember, deleteData: deleteMember, updateData: updateMember, loading: membersLoading } = useFirestoreCollection<Member>("members");
   const { data: groups, updateData: updateGroup, loading: groupsLoading } = useFirestoreCollection<Group>("groups");
+  
   const [isMemberDialogOpen, setIsMemberDialogOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortOption, setSortOption] = useState("name-asc");
+  const [locationFilter, setLocationFilter] = useState("all");
+  const [groupFilter, setGroupFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const form = useForm<z.infer<typeof memberSchema>>({
     resolver: zodResolver(memberSchema),
@@ -84,6 +101,50 @@ export function MembersClient() {
       groupId: "",
     },
   });
+
+  const uniqueLocations = useMemo(() => ["all", ...Array.from(new Set(members.map(m => m.location)))], [members]);
+  
+  const filteredMembers = useMemo(() => {
+    return members
+      .filter(member => {
+        const searchMatch = searchTerm.toLowerCase() === "" ||
+          member.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          member.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          member.phone.includes(searchTerm) ||
+          member.location.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        const locationMatch = locationFilter === "all" || member.location === locationFilter;
+
+        const memberGroups = groups.filter(g => g.memberIds.includes(member.id!));
+        const groupMatch = groupFilter === "all" || memberGroups.some(g => g.id === groupFilter);
+
+        return searchMatch && locationMatch && groupMatch;
+      })
+      .sort((a, b) => {
+        switch (sortOption) {
+          case "name-asc":
+            return a.firstName.localeCompare(b.firstName);
+          case "name-desc":
+            return b.firstName.localeCompare(a.firstName);
+          case "dob-asc":
+            return a.dob.toMillis() - b.dob.toMillis();
+          case "dob-desc":
+            return b.dob.toMillis() - a.dob.toMillis();
+          default:
+            return 0;
+        }
+      });
+  }, [members, groups, searchTerm, sortOption, locationFilter, groupFilter]);
+
+  const totalPages = Math.ceil(filteredMembers.length / ROWS_PER_PAGE);
+  const paginatedMembers = useMemo(() => {
+    const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
+    return filteredMembers.slice(startIndex, startIndex + ROWS_PER_PAGE);
+  }, [filteredMembers, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, sortOption, locationFilter, groupFilter]);
 
   useEffect(() => {
     if (editingMember) {
@@ -100,31 +161,39 @@ export function MembersClient() {
         groupId: currentGroup?.id || "",
       });
     } else {
-      form.reset({
-        firstName: "", 
-        lastName: "", 
-        phone: "",
-        location: "",
-        groupId: "",
-        dob_day: undefined,
-        dob_month: undefined,
-        dob_year: undefined,
-      });
+      form.reset({ firstName: "", lastName: "", phone: "", location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
     }
   }, [editingMember, form, groups]);
 
+  const handleDownload = (format: "pdf" | "csv") => {
+    const dataToExport = filteredMembers.map(m => ({
+      Name: `${m.firstName} ${m.lastName}`,
+      Phone: m.phone,
+      "Date of Birth": format(m.dob.toDate(), "dd MMMM, yyyy"),
+      Location: m.location,
+      Group: groups.find(g => g.memberIds.includes(m.id!))?.name || "N/A"
+    }));
+
+    if (format === "pdf") {
+      const doc = new jsPDF();
+      autoTable(doc, {
+        head: [['Name', 'Phone', 'Date of Birth', 'Location', 'Group']],
+        body: dataToExport.map(Object.values),
+      });
+      doc.save("members.pdf");
+    } else {
+      const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Members");
+      XLSX.writeFile(workbook, "members.csv");
+    }
+    toast({ title: "Download Started", description: `Your ${format.toUpperCase()} file is being generated.` });
+  };
+
+
   function handleOpenNewMemberDialog() {
     setEditingMember(null);
-    form.reset({
-      firstName: "", 
-      lastName: "", 
-      phone: "",
-      location: "",
-      groupId: "",
-      dob_day: undefined,
-      dob_month: undefined,
-      dob_year: undefined,
-    });
+    form.reset({ firstName: "", lastName: "", phone: "", location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
     setIsMemberDialogOpen(true);
   }
 
@@ -145,6 +214,19 @@ export function MembersClient() {
 
     if (editingMember) {
       await updateMember(editingMember.id!, memberData);
+      // Handle group change on edit
+      const oldGroup = groups.find(g => g.memberIds.includes(editingMember.id!));
+      if (oldGroup && oldGroup.id !== values.groupId) {
+          const updatedOldGroupIds = oldGroup.memberIds.filter(id => id !== editingMember.id!);
+          await updateGroup(oldGroup.id!, { memberIds: updatedOldGroupIds });
+      }
+      if (values.groupId && values.groupId !== oldGroup?.id) {
+          const newGroup = groups.find(g => g.id === values.groupId);
+          if (newGroup) {
+              const updatedNewGroupIds = [...newGroup.memberIds, editingMember.id!];
+              await updateGroup(newGroup.id!, { memberIds: updatedNewGroupIds });
+          }
+      }
       toast({ title: "Member Updated", description: `${values.firstName} ${values.lastName} has been updated.` });
     } else {
       const newMemberDoc = await addMember(memberData as any);
@@ -183,157 +265,102 @@ export function MembersClient() {
       <CardHeader>
         <CardTitle>All Members</CardTitle>
         <CardDescription>
-          Here is a list of all your contacts.
+          Here is a list of all your contacts. You can search, filter, and download your data.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="flex justify-end mb-4">
-          <Dialog open={isMemberDialogOpen} onOpenChange={setIsMemberDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={handleOpenNewMemberDialog}>
-                <Plus className="mr-2" />
-                New Member
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
-              <DialogHeader>
-                <DialogTitle>{editingMember ? 'Edit Member' : 'Add New Member'}</DialogTitle>
-                <DialogDescription>
-                  {editingMember ? 'Update the details for this contact.' : 'Enter the details of the new contact.'}
-                </DialogDescription>
-              </DialogHeader>
-              <FormProvider {...form}>
-                <form onSubmit={form.handleSubmit(handleMemberSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="firstName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>First Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="John" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <FormField
-                    control={form.control}
-                    name="lastName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Last Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Doe" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem className="md:col-span-2">
-                        <FormLabel>Phone Number</FormLabel>
-                        <FormControl>
-                          <Input placeholder="+233244000000" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="md:col-span-2">
-                    <FormLabel>Date of Birth</FormLabel>
-                    <div className="grid grid-cols-3 gap-2 mt-2">
-                        <FormField
-                        control={form.control}
-                        name="dob_day"
-                        render={({ field }) => (
-                            <FormItem>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </FormItem>
-                        )}
-                        />
-                        <FormField
-                        control={form.control}
-                        name="dob_month"
-                        render={({ field }) => (
-                            <FormItem>
-                                 <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {months.map(m => <SelectItem key={m} value={String(m)}>{format(new Date(2000, m - 1), 'MMMM')}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </FormItem>
-                        )}
-                        />
-                        <FormField
-                        control={form.control}
-                        name="dob_year"
-                        render={({ field }) => (
-                            <FormItem>
-                                 <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </FormItem>
-                        )}
-                        />
+      <CardContent className="space-y-4">
+        <div className="flex flex-col gap-4 md:flex-row md:justify-between">
+           <div className="relative w-full md:max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                    placeholder="Search by name, phone, location..."
+                    className="pl-9"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+            <Select value={sortOption} onValueChange={setSortOption}>
+                <SelectTrigger className="w-full md:w-[180px]">
+                    <SelectValue placeholder="Sort by..." />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+                    <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+                    <SelectItem value="dob-asc">Birthday (Asc)</SelectItem>
+                    <SelectItem value="dob-desc">Birthday (Desc)</SelectItem>
+                </SelectContent>
+            </Select>
+             <Select value={locationFilter} onValueChange={setLocationFilter}>
+                <SelectTrigger className="w-full md:w-[180px]">
+                    <SelectValue placeholder="Filter by Location" />
+                </SelectTrigger>
+                <SelectContent>
+                    {uniqueLocations.map(loc => (
+                       <SelectItem key={loc} value={loc}>{loc === 'all' ? 'All Locations' : loc}</SelectItem> 
+                    ))}
+                </SelectContent>
+            </Select>
+            <Select value={groupFilter} onValueChange={setGroupFilter}>
+                <SelectTrigger className="w-full md:w-[180px]">
+                    <SelectValue placeholder="Filter by Group" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Groups</SelectItem>
+                    {groups.map(g => (
+                       <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem> 
+                    ))}
+                </SelectContent>
+            </Select>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full md:w-auto">
+                  <FileDown className="mr-2 h-4 w-4" />
+                  Download
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => handleDownload("pdf")}>Download as PDF</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDownload("csv")}>Download as CSV</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Dialog open={isMemberDialogOpen} onOpenChange={setIsMemberDialogOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={handleOpenNewMemberDialog}>
+                  <Plus className="mr-2" />
+                  New Member
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[600px]">
+                <DialogHeader>
+                  <DialogTitle>{editingMember ? 'Edit Member' : 'Add New Member'}</DialogTitle>
+                  <DialogDescription>
+                    {editingMember ? 'Update the details for this contact.' : 'Enter the details of the new contact.'}
+                  </DialogDescription>
+                </DialogHeader>
+                <FormProvider {...form}>
+                  <form onSubmit={form.handleSubmit(handleMemberSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
+                    <FormField control={form.control} name="firstName" render={({ field }) => ( <FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="lastName" render={({ field }) => ( <FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="+233244000000" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                    <div className="md:col-span-2">
+                      <FormLabel>Date of Birth</FormLabel>
+                      <div className="grid grid-cols-3 gap-2 mt-2">
+                          <FormField control={form.control} name="dob_day" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger></FormControl><SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                          <FormField control={form.control} name="dob_month" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger></FormControl><SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{format(new Date(2000, m - 1), 'MMMM')}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                          <FormField control={form.control} name="dob_year" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger></FormControl><SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                      </div>
                     </div>
-                  </div>
-                   <FormField
-                    control={form.control}
-                    name="location"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Location</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Accra" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <FormField
-                    control={form.control}
-                    name="groupId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Assign to Group (Optional)</FormLabel>
-                         <Select onValueChange={field.onChange} value={field.value} disabled={!!editingMember}>
-                            <FormControl>
-                                <SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                {groups.map(g => <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <DialogFooter className="md:col-span-2">
-                    <Button type="submit">{editingMember ? 'Save Changes' : 'Add Member'}</Button>
-                  </DialogFooter>
-                </form>
-              </FormProvider>
-            </DialogContent>
-          </Dialog>
+                    <FormField control={form.control} name="location" render={({ field }) => ( <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Accra" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                    <FormField control={form.control} name="groupId" render={({ field }) => ( <FormItem><FormLabel>Assign to Group</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent>{groups.map(g => <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                    <DialogFooter className="md:col-span-2 pt-4">
+                      <Button type="submit">{editingMember ? 'Save Changes' : 'Add Member'}</Button>
+                    </DialogFooter>
+                  </form>
+                </FormProvider>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         <div className="rounded-md border">
@@ -344,31 +371,24 @@ export function MembersClient() {
                 <TableHead>Phone Number</TableHead>
                 <TableHead className="hidden md:table-cell">Date of Birth</TableHead>
                 <TableHead className="hidden md:table-cell">Location</TableHead>
+                <TableHead className="hidden lg:table-cell">Group</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {members.length > 0 ? (
-                members.map((member) => (
+              {paginatedMembers.length > 0 ? (
+                paginatedMembers.map((member) => (
                   <TableRow key={member.id}>
                     <TableCell className="font-medium">{member.firstName} {member.lastName}</TableCell>
                     <TableCell>{member.phone}</TableCell>
                     <TableCell className="hidden md:table-cell">{format(member.dob.toDate(), "dd MMMM, yyyy")}</TableCell>
                     <TableCell className="hidden md:table-cell">{member.location}</TableCell>
+                    <TableCell className="hidden lg:table-cell">{groups.find(g => g.memberIds.includes(member.id!))?.name || 'N/A'}</TableCell>
                     <TableCell className="text-right">
-                       <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleOpenEditMemberDialog(member)}
-                      >
+                       <Button variant="ghost" size="icon" onClick={() => handleOpenEditMemberDialog(member)}>
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => handleDeleteMember(member.id!)}
-                      >
+                      <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDeleteMember(member.id!)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </TableCell>
@@ -376,7 +396,7 @@ export function MembersClient() {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
+                  <TableCell colSpan={6} className="h-24 text-center">
                     No members found.
                   </TableCell>
                 </TableRow>
@@ -384,6 +404,18 @@ export function MembersClient() {
             </TableBody>
           </Table>
         </div>
+        
+        {totalPages > 1 && (
+            <div className="flex items-center justify-between">
+                <div className="text-sm text-muted-foreground">
+                Page {currentPage} of {totalPages}
+                </div>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))} disabled={currentPage === 1}>Previous</Button>
+                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))} disabled={currentPage === totalPages}>Next</Button>
+                </div>
+            </div>
+        )}
       </CardContent>
     </Card>
   );
