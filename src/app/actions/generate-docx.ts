@@ -10,18 +10,8 @@ const generateLetterheadHtml = async (settings?: HubtelSettings) => {
 
     let logoHtml = '';
     if (settings.churchLogoUrl) {
-      try {
-        const response = await fetch(settings.churchLogoUrl);
-        const blob = await response.blob();
-        const reader = new FileReader();
-        logoHtml = await new Promise<string>((resolve, reject) => {
-          reader.onload = () => resolve(`<img src="${reader.result as string}" style="width: 80px; height: 80px; float: left; margin-right: 20px;" />`);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-      } catch (e) {
-        console.error("Error loading logo for docx", e);
-      }
+      // Directly embed the URL. The library will handle fetching it.
+      logoHtml = `<img src="${settings.churchLogoUrl}" style="width: 80px; height: 80px; float: left; margin-right: 20px;" />`;
     }
 
     const churchInfoHtml = `
