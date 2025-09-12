@@ -17,7 +17,7 @@ export default function SettingsPage() {
         <ShieldAlert className="h-4 w-4" />
         <AlertTitle>Secure Credential Storage</AlertTitle>
         <AlertDescription>
-            Your API credentials and other settings are stored securely in your Firestore database and are not exposed on the client-side.
+            Your API credentials and other settings are stored securely in your Firestore database.
         </AlertDescription>
       </Alert>
 
@@ -25,3 +25,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    

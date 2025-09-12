@@ -42,6 +42,10 @@ const passwordSchema = z.object({
   newPassword: z.string().min(6, "New password must be at least 6 characters."),
 });
 
+const appearanceSchema = z.object({
+  theme: z.enum(["light", "dark"]),
+});
+
 export function SettingsClient() {
   const { setTheme, theme } = useTheme();
   const { toast } = useToast();
@@ -57,6 +61,13 @@ export function SettingsClient() {
       newPassword: "",
     },
   });
+
+  const appearanceForm = useForm<z.infer<typeof appearanceSchema>>({
+      defaultValues: {
+          theme: theme === "dark" ? "dark" : "light",
+      }
+  });
+
 
   async function onPasswordSubmit(values: z.infer<typeof passwordSchema>) {
     setIsPasswordLoading(true);
@@ -76,7 +87,7 @@ export function SettingsClient() {
         passwordForm.reset();
     } catch (error: any) {
         let message = "An unknown error occurred.";
-        if (error.code === 'auth/wrong-password') {
+        if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             message = "The current password you entered is incorrect.";
         }
         toast({ variant: "destructive", title: "Update Failed", description: message });
@@ -193,7 +204,7 @@ export function SettingsClient() {
             <CardHeader>
                 <CardTitle>Data Management</CardTitle>
                 <CardDescription>
-                Export your application data to a CSV file.
+                Export your application data to an Excel file.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -220,78 +231,89 @@ export function SettingsClient() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <FormField
-                    name="theme"
-                    render={() => (
-                        <FormItem className="space-y-3">
-                            <FormLabel>Theme</FormLabel>
-                             <FormDescription>Select the theme for the dashboard.</FormDescription>
-                            <FormControl>
-                                <RadioGroup
-                                onValueChange={(value) => setTheme(value)}
-                                defaultValue={theme}
-                                className="grid max-w-md grid-cols-2 gap-8 pt-2"
-                                >
-                                <FormItem>
-                                    <FormLabel className="[&:has([data-state=checked])>div]:border-primary">
+                <FormProvider {...appearanceForm}>
+                    <form className="space-y-4">
+                        <FormField
+                            control={appearanceForm.control}
+                            name="theme"
+                            render={({ field }) => (
+                                <FormItem className="space-y-3">
+                                    <FormLabel>Theme</FormLabel>
+                                    <FormDescription>Select the theme for the dashboard.</FormDescription>
                                     <FormControl>
-                                        <RadioGroupItem value="light" className="sr-only" />
+                                        <RadioGroup
+                                        onValueChange={(value) => {
+                                            field.onChange(value);
+                                            setTheme(value);
+                                        }}
+                                        value={field.value}
+                                        className="grid max-w-md grid-cols-2 gap-8 pt-2"
+                                        >
+                                        <FormItem>
+                                            <FormLabel className="[&:has([data-state=checked])>div]:border-primary">
+                                            <FormControl>
+                                                <RadioGroupItem value="light" className="sr-only" />
+                                            </FormControl>
+                                            <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
+                                                <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
+                                                <div className="space-y-2 rounded-md bg-white p-2 shadow-sm">
+                                                    <div className="h-2 w-[80px] rounded-lg bg-[#ecedef]" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
+                                                </div>
+
+                                                <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
+                                                </div>
+                                                <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
+                                                </div>
+                                                </div>
+                                            </div>
+                                            <span className="block w-full p-2 text-center font-normal">
+                                                Light
+                                            </span>
+                                            </FormLabel>
+                                        </FormItem>
+                                        <FormItem>
+                                            <FormLabel className="[&:has([data-state=checked])>div]:border-primary">
+                                            <FormControl>
+                                                <RadioGroupItem value="dark" className="sr-only" />
+                                            </FormControl>
+                                            <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
+                                                <div className="space-y-2 rounded-sm bg-slate-950 p-2">
+                                                <div className="space-y-2 rounded-md bg-slate-800 p-2 shadow-sm">
+                                                    <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                                </div>
+                                                <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-slate-400" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                                </div>
+                                                <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
+                                                    <div className="h-4 w-4 rounded-full bg-slate-400" />
+                                                    <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
+                                                </div>
+                                                </div>
+                                            </div>
+                                            <span className="block w-full p-2 text-center font-normal">
+                                                Dark
+                                            </span>
+                                            </FormLabel>
+                                        </FormItem>
+                                        </RadioGroup>
                                     </FormControl>
-                                    <div className="items-center rounded-md border-2 border-muted p-1 hover:border-accent">
-                                        <div className="space-y-2 rounded-sm bg-[#ecedef] p-2">
-                                        <div className="space-y-2 rounded-md bg-white p-2 shadow-sm">
-                                            <div className="h-2 w-[80px] rounded-lg bg-[#ecedef]" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                        </div>
-                                        <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
-                                            <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                        </div>
-                                        <div className="flex items-center space-x-2 rounded-md bg-white p-2 shadow-sm">
-                                            <div className="h-4 w-4 rounded-full bg-[#ecedef]" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-[#ecedef]" />
-                                        </div>
-                                        </div>
-                                    </div>
-                                    <span className="block w-full p-2 text-center font-normal">
-                                        Light
-                                    </span>
-                                    </FormLabel>
                                 </FormItem>
-                                <FormItem>
-                                    <FormLabel className="[&:has([data-state=checked])>div]:border-primary">
-                                    <FormControl>
-                                        <RadioGroupItem value="dark" className="sr-only" />
-                                    </FormControl>
-                                    <div className="items-center rounded-md border-2 border-muted bg-popover p-1 hover:bg-accent hover:text-accent-foreground">
-                                        <div className="space-y-2 rounded-sm bg-slate-950 p-2">
-                                        <div className="space-y-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                            <div className="h-2 w-[80px] rounded-lg bg-slate-400" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                        </div>
-                                        <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                            <div className="h-4 w-4 rounded-full bg-slate-400" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                        </div>
-                                        <div className="flex items-center space-x-2 rounded-md bg-slate-800 p-2 shadow-sm">
-                                            <div className="h-4 w-4 rounded-full bg-slate-400" />
-                                            <div className="h-2 w-[100px] rounded-lg bg-slate-400" />
-                                        </div>
-                                        </div>
-                                    </div>
-                                    <span className="block w-full p-2 text-center font-normal">
-                                        Dark
-                                    </span>
-                                    </FormLabel>
-                                </FormItem>
-                                </RadioGroup>
-                            </FormControl>
-                        </FormItem>
-                    )}
-                />
+                            )}
+                        />
+                    </form>
+                </FormProvider>
             </CardContent>
         </Card>
       </TabsContent>
     </Tabs>
   );
 }
+
+    
