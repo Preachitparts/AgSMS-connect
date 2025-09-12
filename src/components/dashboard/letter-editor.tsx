@@ -1,13 +1,47 @@
 
 "use client";
 
-import { useMemo } from 'react';
+import React from 'react';
+import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
 
-// This component is no longer used and can be deleted. The logic has been moved
-// to `letter-client.tsx` to resolve a persistent client-side rendering issue.
-// This file is left to avoid breaking the build if there are any lingering imports,
-// but it should be removed in a future cleanup.
-export function LetterEditor() {
-    return null;
+interface LetterEditorProps {
+    value: string;
+    onChange: (value: string) => void;
+}
+
+export function LetterEditor({ value, onChange }: LetterEditorProps) {
+    const modules = {
+        toolbar: [
+            [{ 'header': [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{'align': []}],
+            [{'list': 'ordered'}, {'list': 'bullet'}],
+            [{ 'color': [] }, { 'background': [] }],
+            ['link'],
+            ['clean']
+        ],
+    };
+
+    const formats = [
+        'header',
+        'bold', 'italic', 'underline', 'strike',
+        'align',
+        'list', 'bullet',
+        'color', 'background',
+        'link'
+    ];
+
+    return (
+        <div className="h-full w-full">
+            <ReactQuill 
+                theme="snow" 
+                value={value} 
+                onChange={onChange}
+                modules={modules}
+                formats={formats}
+                className="h-[calc(100%-42px)] bg-white text-black"
+            />
+        </div>
+    );
 }

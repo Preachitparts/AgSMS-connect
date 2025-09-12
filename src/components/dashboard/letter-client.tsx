@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import jsPDF from "jspdf";
 import { saveAs } from 'file-saver';
 import { Button } from '@/components/ui/button';
-import { FileDown, Plus, MoreHorizontal, Edit, Trash2, FileWarning, Sparkles, Loader2, Eye } from 'lucide-react';
+import { FileDown, Plus, MoreHorizontal, Edit, Trash2, FileWarning, Sparkles, Loader2 } from 'lucide-react';
 import { useFirestoreCollection, useFirestoreDocument } from '@/hooks/use-firestore-collection';
 import type { HubtelSettings, Letter } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
@@ -50,7 +50,13 @@ import { DialogFooter } from '../ui/dialog';
 import { generateDocx } from '@/app/actions/generate-docx';
 import { Textarea } from '../ui/textarea';
 import { generateLetter } from '@/ai/flows/generate-letter-flow';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import dynamic from 'next/dynamic';
+import 'react-quill/dist/quill.snow.css';
+
+const LetterEditor = dynamic(() => import('./letter-editor').then(mod => mod.LetterEditor), { 
+    ssr: false,
+    loading: () => <Skeleton className="h-[300px] w-full" />
+});
 
 
 export function LetterClient() {
@@ -65,6 +71,11 @@ export function LetterClient() {
   const [editingLetter, setEditingLetter] = useState<Letter | null>(null);
   const [letterName, setLetterName] = useState("");
   const [letterContent, setLetterContent] = useState("");
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   function handleOpenNew() {
     setEditingLetter(null);
@@ -157,60 +168,47 @@ export function LetterClient() {
     const hasLetterhead = settings?.churchName;
     let startY = 20;
 
-    // Watermark
+     // Watermark
     if (settings?.churchLogoUrl) {
-         try {
-            const response = await fetch(settings.churchLogoUrl);
-            const blob = await response.blob();
-            const reader = new FileReader();
-            await new Promise<void>((resolve, reject) => {
-                reader.onload = () => {
-                    const imgData = reader.result as string;
-                    const imgProps = doc.getImageProperties(imgData);
-                    const docWidth = doc.internal.pageSize.getWidth();
-                    const docHeight = doc.internal.pageSize.getHeight();
-                    const ratio = imgProps.width / imgProps.height;
-                    let imgWidth = docWidth * 0.5;
-                    let imgHeight = imgWidth / ratio;
-                    
-                    if (imgHeight > docHeight * 0.5) {
-                        imgHeight = docHeight * 0.5;
-                        imgWidth = imgHeight * ratio;
-                    }
-                    
-                    const x = (docWidth - imgWidth) / 2;
-                    const y = (docHeight - imgHeight) / 2;
+        const watermarkUri = await getImageDataUri(settings.churchLogoUrl);
+        if (watermarkUri) {
+            try {
+                const imgProps = doc.getImageProperties(watermarkUri);
+                const docWidth = doc.internal.pageSize.getWidth();
+                const docHeight = doc.internal.pageSize.getHeight();
+                const ratio = imgProps.width / imgProps.height;
+                let imgWidth = docWidth * 0.75;
+                let imgHeight = imgWidth / ratio;
+                
+                if (imgHeight > docHeight * 0.75) {
+                    imgHeight = docHeight * 0.75;
+                    imgWidth = imgHeight * ratio;
+                }
+                
+                const x = (docWidth - imgWidth) / 2;
+                const y = (docHeight - imgHeight) / 2;
 
-                    doc.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight, undefined, 'FAST', 0.1);
-                    resolve();
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            });
-         } catch (e) { console.error("Error adding watermark to PDF", e); }
+                doc.addImage(watermarkUri, 'PNG', x, y, imgWidth, imgHeight, undefined, 'FAST', 0.15);
+            } catch (e) {
+                console.error("Error adding watermark to PDF", e);
+            }
+        }
     }
 
 
     if (hasLetterhead) {
-        if (settings.churchLogoUrl) {
-            try {
-              const response = await fetch(settings.churchLogoUrl);
-              const blob = await response.blob();
-              const reader = new FileReader();
-              await new Promise<void>((resolve, reject) => {
-                  reader.onload = () => {
-                      doc.addImage(reader.result as string, 'PNG', 15, 15, 20, 20);
-                      resolve();
-                  };
-                  reader.onerror = reject;
-                  reader.readAsDataURL(blob);
-              });
-            } catch (e) { console.error("Error loading logo for PDF", e); }
+         if (settings.churchLogoUrl) {
+            const logoUri = await getImageDataUri(settings.churchLogoUrl);
+            if (logoUri) {
+                try {
+                    doc.addImage(logoUri, 'PNG', doc.internal.pageSize.getWidth() / 2 - 10, 15, 20, 20);
+                } catch (e) { console.error("Error loading logo for PDF", e); }
+            }
         }
         doc.setFontSize(18);
-        doc.text(settings.churchName!, 40, 25);
-        doc.line(15, 40, 195, 40);
-        startY = 50;
+        doc.text(settings.churchName!, doc.internal.pageSize.getWidth() / 2, 45, { align: 'center' });
+        doc.line(15, 50, doc.internal.pageSize.getWidth() - 15, 50);
+        startY = 60;
     }
     
     const tempDiv = document.createElement('div');
@@ -229,15 +227,33 @@ export function LetterClient() {
             doc.setPage(i);
             const pageHeight = doc.internal.pageSize.getHeight();
             doc.setFontSize(8);
-            doc.line(15, pageHeight - 25, 195, pageHeight - 25);
-            const footerText = `${settings.churchEmail || ''} | ${settings.churchPhone || ''} | ${settings.churchLocation || ''}`;
-            doc.text(footerText, 15, pageHeight - 15);
+            doc.line(15, pageHeight - 25, doc.internal.pageSize.getWidth() - 15, pageHeight - 25);
+            const footerParts = [settings.churchEmail, settings.churchPhone, settings.churchLocation].filter(Boolean);
+            doc.text(footerParts.join(' | '), doc.internal.pageSize.getWidth() / 2, pageHeight - 15, { align: 'center'});
         }
     }
 
 
     doc.save(`${letter.name}.pdf`);
   };
+
+  async function getImageDataUri(url: string) {
+    try {
+        if (url.startsWith('data:image')) {
+            return url;
+        }
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Failed to fetch image: ${response.statusText}`);
+        const contentType = response.headers.get('content-type') || 'image/png';
+        const buffer = await response.arrayBuffer();
+        const base64 = btoa(new Uint8Array(buffer).reduce((data, byte) => data + String.fromCharCode(byte), ''));
+        return `data:${contentType};base64,${base64}`;
+    } catch (error) {
+        console.error("Error fetching or converting image:", error);
+        return null;
+    }
+}
+
 
   if (lettersLoading || settingsLoading) {
       return (
@@ -262,7 +278,7 @@ export function LetterClient() {
                     <DialogHeader>
                         <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
                     </DialogHeader>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input 
                             placeholder="Enter document name..."
                             value={letterName}
@@ -301,23 +317,14 @@ export function LetterClient() {
                             </Dialog>
                         </div>
                     </div>
-                     <Tabs defaultValue="edit" className="flex-grow flex flex-col min-h-0">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="edit">Edit</TabsTrigger>
-                            <TabsTrigger value="preview">Preview</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="edit" className="flex-grow relative">
-                             <Textarea 
-                                placeholder="Type your document content here. You can use HTML tags for formatting."
-                                className="absolute inset-0 h-full w-full"
+                     <div className="flex-grow min-h-0">
+                        {isClient && (
+                            <LetterEditor
                                 value={letterContent}
-                                onChange={(e) => setLetterContent(e.target.value)}
+                                onChange={setLetterContent}
                             />
-                        </TabsContent>
-                        <TabsContent value="preview" className="flex-grow relative">
-                             <div className="absolute inset-0 h-full w-full overflow-auto prose prose-sm p-4 border rounded-md bg-white text-black" dangerouslySetInnerHTML={{ __html: letterContent }} />
-                        </TabsContent>
-                    </Tabs>
+                        )}
+                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
                         <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
