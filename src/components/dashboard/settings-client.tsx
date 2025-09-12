@@ -2,7 +2,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useForm } from "react-hook-form";
+import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import * as XLSX from "xlsx";
@@ -25,7 +25,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormProvider,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -155,9 +154,9 @@ export function SettingsClient() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-                <FormLabel>Email</FormLabel>
+                <Label>Email</Label>
                 <Input value={auth.currentUser?.email ?? 'No email found'} readOnly disabled />
-                <FormDescription>You cannot change your email address at this time.</FormDescription>
+                <p className="text-sm text-muted-foreground">You cannot change your email address at this time.</p>
             </div>
              <FormProvider {...passwordForm}>
                 <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
@@ -315,5 +314,3 @@ export function SettingsClient() {
     </Tabs>
   );
 }
-
-    
