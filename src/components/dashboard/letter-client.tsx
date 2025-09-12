@@ -50,13 +50,7 @@ import { DialogFooter } from '../ui/dialog';
 import { generateDocx } from '@/app/actions/generate-docx';
 import { Textarea } from '../ui/textarea';
 import { generateLetter } from '@/ai/flows/generate-letter-flow';
-import dynamic from 'next/dynamic';
-import 'react-quill/dist/quill.snow.css';
-
-const LetterEditor = dynamic(() => import('./letter-editor').then(mod => mod.LetterEditor), { 
-    ssr: false,
-    loading: () => <Skeleton className="h-[300px] w-full" />
-});
+import { LetterEditor } from './letter-editor';
 
 
 export function LetterClient() {
@@ -412,11 +406,3 @@ export function LetterClient() {
     </div>
   );
 }
-
-    
-
-
-
-    
-
-    

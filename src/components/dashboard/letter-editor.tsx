@@ -34,6 +34,10 @@ export function LetterEditor({ value, onChange }: LetterEditorProps) {
         'link'
     ];
 
+    if (!ReactQuill) {
+        return null;
+    }
+
     return (
         <div className="h-full w-full bg-background text-foreground">
             <ReactQuill 
@@ -47,5 +51,3 @@ export function LetterEditor({ value, onChange }: LetterEditorProps) {
         </div>
     );
 }
-
-    
