@@ -5,16 +5,16 @@ export default function LetterPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Create Letter</h1>
+        <h1 className="text-3xl font-bold tracking-tight font-headline">Document Center</h1>
         <p className="text-muted-foreground">
-          Compose documents and reports using a rich text editor.
+          Create, manage, and download your documents and reports.
         </p>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Document Editor</CardTitle>
+          <CardTitle>Saved Documents</CardTitle>
           <CardDescription>
-            Write your letter below. You can use the toolbar to format your text. Download the final document as a PDF using the button.
+            Here are all the documents you have created. You can edit, delete, or download them.
           </CardDescription>
         </CardHeader>
         <CardContent>

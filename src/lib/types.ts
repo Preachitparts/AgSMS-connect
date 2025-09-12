@@ -50,3 +50,10 @@ export interface AttendanceSession {
   presentMemberIds: string[];
   createdAt: Timestamp;
 }
+
+export interface Letter {
+  id?: string;
+  name: string;
+  content: string;
+  createdAt: Timestamp;
+}
