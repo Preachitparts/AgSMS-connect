@@ -1,18 +1,18 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, query, orderBy, Timestamp, DocumentReference } from 'firebase/firestore';
-import type { Member, Group, Report, HubtelSettings } from '@/lib/types';
+import { collection, onSnapshot, addDoc, deleteDoc, doc, setDoc, query, orderBy, Timestamp, DocumentReference, getDoc } from 'firebase/firestore';
+import type { Member, Group, Report, HubtelSettings, Letter } from '@/lib/types';
 
-type CollectionType = Member | Group | Report | HubtelSettings;
+type CollectionType = Member | Group | Report | HubtelSettings | Letter;
 
 export function useFirestoreCollection<T extends CollectionType>(collectionName: string) {
     const [data, setData] = useState<T[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        // The orderBy clause is crucial for Firestore security rules to work correctly with authenticated reads.
         const q = query(collection(db, collectionName), orderBy("createdAt", "desc"));
 
         const unsubscribe = onSnapshot(q, (querySnapshot) => {
@@ -68,17 +68,24 @@ export function useFirestoreDocument<T>(collectionName: string, documentId: stri
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (!documentId) {
+            setLoading(false);
+            return;
+        }
         const docRef = doc(db, collectionName, documentId);
 
         const unsubscribe = onSnapshot(docRef, (docSnap) => {
             if (docSnap.exists()) {
                 setData({ id: docSnap.id, ...docSnap.data() } as T);
             } else {
+                // If the document doesn't exist, we should check if we should create it
+                // For settings, it's common to not have one until the user saves it
                 setData(null);
             }
             setLoading(false);
         }, (error) => {
             console.error("Error fetching document: ", error);
+            // This might be a permissions error if the user isn't logged in, which is expected on the login page.
             setLoading(false);
         });
 
@@ -94,10 +101,14 @@ export function useFirestoreDocument<T>(collectionName: string, documentId: stri
         }
     };
     
-    const setDocument = async (newItem: T) => {
+    const setDocument = async (newItem: Omit<T, 'id' | 'createdAt'>) => {
         const docRef = doc(db, collectionName, documentId);
         try {
-            await setDoc(docRef, newItem);
+             const docWithTimestamp = {
+                ...newItem,
+                createdAt: Timestamp.now(),
+            };
+            await setDoc(docRef, docWithTimestamp);
         } catch (error) {
             console.error("Error setting document: ", error);
         }

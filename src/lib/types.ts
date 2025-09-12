@@ -1,3 +1,4 @@
+
 import { Timestamp } from "firebase/firestore";
 
 export interface HubtelSettings {
@@ -5,7 +6,7 @@ export interface HubtelSettings {
   clientId: string;
   clientSecret: string;
   senderId: string;
-  createdAt: Timestamp;
+  createdAt?: Timestamp;
   // Letterhead settings
   churchLogoUrl?: string;
   churchName?: string;

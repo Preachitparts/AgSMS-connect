@@ -7,7 +7,6 @@ import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
 import { Loader2, UploadCloud } from "lucide-react";
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-
 import { useFirestoreDocument } from "@/hooks/use-firestore-collection";
 import type { HubtelSettings } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -18,6 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { app } from "@/lib/firebase";
 import Image from "next/image";
+import { Skeleton } from "../ui/skeleton";
 
 const formSchema = z.object({
   clientId: z.string().min(1, "Client ID is required."),
@@ -56,6 +56,17 @@ export function SettingsForm() {
   useEffect(() => {
     if (settings) {
       form.reset(settings);
+    } else {
+        form.reset({
+            clientId: "",
+            clientSecret: "",
+            senderId: "",
+            churchName: "",
+            churchLocation: "",
+            churchEmail: "",
+            churchPhone: "",
+            churchLogoUrl: "",
+        })
     }
   }, [settings, form]);
   
@@ -98,7 +109,37 @@ export function SettingsForm() {
   }
 
   if (loading) {
-    return <div>Loading settings...</div>;
+    return (
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <Skeleton className="h-7 w-1/2" />
+                    <Skeleton className="h-4 w-3/4" />
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+                    <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+                    <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <Skeleton className="h-7 w-1/2" />
+                    <Skeleton className="h-4 w-3/4" />
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-24 w-24" /></div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+                      <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+                      <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+                      <div className="space-y-2"><Skeleton className="h-5 w-24" /><Skeleton className="h-10 w-full" /></div>
+                    </div>
+                </CardContent>
+            </Card>
+            <Skeleton className="h-10 w-32" />
+        </div>
+    )
   }
   
   const logoUrl = form.watch("churchLogoUrl");
