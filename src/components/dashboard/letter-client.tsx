@@ -5,7 +5,7 @@ import { useState } from 'react';
 import jsPDF from "jspdf";
 import { saveAs } from 'file-saver';
 import { Button } from '@/components/ui/button';
-import { FileDown, Plus, MoreHorizontal, Edit, Trash2, FileWarning } from 'lucide-react';
+import { FileDown, Plus, MoreHorizontal, Edit, Trash2, FileWarning, Sparkles, Loader2 } from 'lucide-react';
 import { useFirestoreCollection, useFirestoreDocument } from '@/hooks/use-firestore-collection';
 import { HubtelSettings, Letter } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -48,6 +49,7 @@ import { format } from 'date-fns';
 import { DialogFooter } from '../ui/dialog';
 import { generateDocx } from '@/app/actions/generate-docx';
 import { Textarea } from '../ui/textarea';
+import { generateLetter } from '@/ai/flows/generate-letter-flow';
 
 
 export function LetterClient() {
@@ -56,6 +58,9 @@ export function LetterClient() {
   const { data: settings, loading: settingsLoading } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [isAiGeneratorOpen, setIsAiGeneratorOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
   const [editingLetter, setEditingLetter] = useState<Letter | null>(null);
   const [letterName, setLetterName] = useState("");
   const [letterContent, setLetterContent] = useState("");
@@ -73,6 +78,27 @@ export function LetterClient() {
     setLetterContent(letter.content);
     setIsEditorOpen(true);
   }
+
+  async function handleGenerateAiLetter() {
+      if (!aiPrompt.trim()) {
+          toast({ variant: 'destructive', title: "Prompt cannot be empty." });
+          return;
+      }
+      setIsGenerating(true);
+      try {
+          const result = await generateLetter({ prompt: aiPrompt });
+          setLetterContent(result.htmlContent);
+          setIsAiGeneratorOpen(false);
+          setAiPrompt("");
+          toast({ title: 'AI Letter Generated', description: 'You can now edit and save the letter.'});
+      } catch (error) {
+          console.error("AI Generation Error:", error);
+          toast({ variant: 'destructive', title: 'AI Generation Failed', description: 'Could not generate the letter. Please try again.'});
+      } finally {
+          setIsGenerating(false);
+      }
+  }
+
 
   async function handleSaveLetter() {
     if (!letterName.trim()) {
@@ -178,38 +204,70 @@ export function LetterClient() {
 
   return (
     <div className="space-y-4">
-        <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
-            <DialogTrigger asChild>
-                <div className="flex justify-end">
+        <div className="flex justify-end">
+            <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
+                <DialogTrigger asChild>
                     <Button onClick={handleOpenNew}>
                     <Plus className="mr-2 h-4 w-4" />
                     New Document
                     </Button>
-                </div>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
-                <DialogHeader>
-                    <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 flex-grow flex flex-col min-h-0">
-                    <Input 
-                        placeholder="Enter document name..."
-                        value={letterName}
-                        onChange={(e) => setLetterName(e.target.value)}
-                    />
-                    <Textarea 
-                        placeholder="Type your document content here. You can use HTML tags for formatting."
-                        className="flex-grow"
-                        value={letterContent}
-                        onChange={(e) => setLetterContent(e.target.value)}
-                    />
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
-                    <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 flex-grow flex flex-col min-h-0">
+                        <Input 
+                            placeholder="Enter document name..."
+                            value={letterName}
+                            onChange={(e) => setLetterName(e.target.value)}
+                        />
+                         <div className="flex justify-end">
+                             <Dialog open={isAiGeneratorOpen} onOpenChange={setIsAiGeneratorOpen}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm">
+                                        <Sparkles className="mr-2 h-4 w-4" />
+                                        Generate with AI
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Generate Letter with AI</DialogTitle>
+                                        <DialogDescription>
+                                            Describe the letter you want to generate. Be as specific as you can.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="space-y-2">
+                                        <Textarea 
+                                            placeholder="e.g., A welcome letter for new members joining the church"
+                                            value={aiPrompt}
+                                            onChange={(e) => setAiPrompt(e.target.value)}
+                                            rows={4}
+                                        />
+                                    </div>
+                                    <DialogFooter>
+                                        <Button onClick={handleGenerateAiLetter} disabled={isGenerating}>
+                                            {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Generate
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+                        <Textarea 
+                            placeholder="Type your document content here. You can use HTML tags for formatting."
+                            className="flex-grow"
+                            value={letterContent}
+                            onChange={(e) => setLetterContent(e.target.value)}
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
+                        <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
         
        <div className="rounded-md border">
         <Table>
