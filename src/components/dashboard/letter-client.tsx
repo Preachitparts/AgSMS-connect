@@ -1,9 +1,7 @@
 
 "use client";
 
-import 'react-quill/dist/quill.snow.css';
-import { useState, useMemo } from 'react';
-import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import jsPDF from "jspdf";
 import { saveAs } from 'file-saver';
 import { Button } from '@/components/ui/button';
@@ -49,6 +47,7 @@ import { Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { DialogFooter } from '../ui/dialog';
 import { generateDocx } from '@/app/actions/generate-docx';
+import { Textarea } from '../ui/textarea';
 
 
 export function LetterClient() {
@@ -60,18 +59,6 @@ export function LetterClient() {
   const [editingLetter, setEditingLetter] = useState<Letter | null>(null);
   const [letterName, setLetterName] = useState("");
   const [letterContent, setLetterContent] = useState("");
-
-  const ReactQuill = useMemo(() => dynamic(() => import('react-quill'), { ssr: false }),[]);
-
-  const modules = {
-      toolbar: [
-        [{ 'header': [1, 2, 3, false] }],
-        ['bold', 'italic', 'underline', 'strike'],
-        [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-        ['link', 'image'],
-        ['clean']
-      ],
-  };
 
   function handleOpenNew() {
     setEditingLetter(null);
@@ -210,15 +197,12 @@ export function LetterClient() {
                         value={letterName}
                         onChange={(e) => setLetterName(e.target.value)}
                     />
-                    <div className="bg-white text-black rounded-md flex-grow min-h-0 pb-12">
-                       <ReactQuill 
-                            theme="snow" 
-                            value={letterContent} 
-                            onChange={setLetterContent}
-                            modules={modules}
-                            className="h-full"
-                        />
-                    </div>
+                    <Textarea 
+                        placeholder="Type your document content here. You can use HTML tags for formatting."
+                        className="flex-grow"
+                        value={letterContent}
+                        onChange={(e) => setLetterContent(e.target.value)}
+                    />
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>

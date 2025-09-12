@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import 'react-quill/dist/quill.snow.css';
 
 // This component is no longer used and can be deleted. The logic has been moved
