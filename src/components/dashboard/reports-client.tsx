@@ -1,6 +1,10 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import * as XLSX from "xlsx";
 import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
 import type { Report } from "@/lib/types";
 import {
@@ -14,8 +18,24 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { FileWarning, Trash2 } from "lucide-react";
+import { FileWarning, Trash2, Download, FileDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent } from "@/components/ui/card";
 
 const ROWS_PER_PAGE = 10;
 
@@ -23,12 +43,23 @@ export function ReportsClient() {
   const { toast } = useToast();
   const { data: reports, loading, deleteData } = useFirestoreCollection<Report>("reports");
   const [currentPage, setCurrentPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
 
-  const totalPages = Math.ceil(reports.length / ROWS_PER_PAGE);
+  const filteredReports = useMemo(() => {
+    return reports
+      .filter((report) => {
+        const statusMatch = statusFilter === "all" || report.status.toLowerCase() === statusFilter;
+        const typeMatch = typeFilter === "all" || report.type.toLowerCase() === typeFilter;
+        return statusMatch && typeMatch;
+      })
+  }, [reports, statusFilter, typeFilter]);
+
+  const totalPages = Math.ceil(filteredReports.length / ROWS_PER_PAGE);
   const paginatedReports = useMemo(() => {
     const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
-    return reports.slice(startIndex, startIndex + ROWS_PER_PAGE);
-  }, [reports, currentPage]);
+    return filteredReports.slice(startIndex, startIndex + ROWS_PER_PAGE);
+  }, [filteredReports, currentPage]);
 
   const handleDelete = async (reportId: string) => {
     if (!reportId) return;
@@ -39,11 +70,42 @@ export function ReportsClient() {
     });
   };
 
+  const downloadPDF = () => {
+    const doc = new jsPDF();
+    autoTable(doc, {
+      head: [['Date', 'Message', 'Type', 'Recipients', 'Status']],
+      body: filteredReports.map(r => [
+        format(r.date.toDate(), "dd MMM yyyy, HH:mm"),
+        r.message,
+        r.type,
+        r.recipientsCount,
+        r.status
+      ]),
+    });
+    doc.save("sms_reports.pdf");
+  }
+
+  const downloadExcel = () => {
+    const worksheet = XLSX.utils.json_to_sheet(
+        filteredReports.map(r => ({
+            Date: format(r.date.toDate(), "dd MMM yyyy, HH:mm"),
+            Message: r.message,
+            Type: r.type,
+            Recipients: r.recipientsCount,
+            Status: r.status
+        }))
+    );
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Reports");
+    XLSX.writeFile(workbook, "sms_reports.xlsx");
+  };
+
+
   if (loading) {
     return <div>Loading reports...</div>;
   }
   
-  if (reports.length === 0) {
+  if (reports.length === 0 && !loading) {
     return (
         <div className="flex flex-col items-center justify-center text-center gap-4 py-16">
             <FileWarning className="w-16 h-16 text-muted-foreground/50"/>
@@ -55,6 +117,49 @@ export function ReportsClient() {
 
   return (
     <div className="space-y-4">
+      <Card>
+        <CardContent className="p-4 flex flex-col sm:flex-row items-center gap-4">
+           <div className="flex items-center gap-4 w-full sm:w-auto">
+             <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectValue placeholder="Filter by Status" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="sent">Sent</SelectItem>
+                    <SelectItem value="failed">Failed</SelectItem>
+                </SelectContent>
+            </Select>
+             <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectValue placeholder="Filter by Type" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="single">Single</SelectItem>
+                    <SelectItem value="bulk">Bulk</SelectItem>
+                    <SelectItem value="manual">Manual</SelectItem>
+                </SelectContent>
+            </Select>
+           </div>
+           <div className="ml-auto flex items-center gap-2 w-full sm:w-auto">
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-full">
+                        <FileDown className="mr-2 h-4 w-4" />
+                        Download
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                    <DropdownMenuItem onClick={downloadPDF}>Download as PDF</DropdownMenuItem>
+                    <DropdownMenuItem onClick={downloadExcel}>Download as Excel</DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+           </div>
+        </CardContent>
+      </Card>
+
+
       <div className="rounded-md border">
         <Table>
           <TableHeader>
