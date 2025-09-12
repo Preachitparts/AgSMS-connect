@@ -3,7 +3,6 @@
 
 import 'react-quill/dist/quill.snow.css';
 import { useState, useMemo } from 'react';
-import dynamic from 'next/dynamic';
 import jsPDF from "jspdf";
 import { saveAs } from 'file-saver';
 import { Button } from '@/components/ui/button';
@@ -49,9 +48,8 @@ import { Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { DialogFooter } from '../ui/dialog';
 import { generateDocx } from '@/app/actions/generate-docx';
+import { LetterEditor } from './letter-editor';
 
-
-const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
 
 export function LetterClient() {
   const { toast } = useToast();
@@ -62,16 +60,6 @@ export function LetterClient() {
   const [editingLetter, setEditingLetter] = useState<Letter | null>(null);
   const [letterName, setLetterName] = useState("");
   const [letterContent, setLetterContent] = useState("");
-
-  const modules = useMemo(() => ({
-    toolbar: [
-      [{ 'header': [1, 2, 3, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-      ['link', 'image'],
-      ['clean']
-    ],
-  }), []);
 
   function handleOpenNew() {
     setEditingLetter(null);
@@ -119,9 +107,6 @@ export function LetterClient() {
   }
 
   const handleDownload = async (format: "pdf" | "docx", letter: Letter) => {
-    const doc = new jsPDF();
-    const hasLetterhead = settings?.churchName;
-
     if (format === 'docx') {
         try {
             const base64string = await generateDocx(letter.content, settings || undefined);
@@ -142,6 +127,8 @@ export function LetterClient() {
     }
 
     // PDF Generation
+    const doc = new jsPDF();
+    const hasLetterhead = settings?.churchName;
     let startY = 20;
     if (hasLetterhead) {
         if (settings.churchLogoUrl) {
@@ -192,41 +179,35 @@ export function LetterClient() {
 
   return (
     <div className="space-y-4">
-        <div className="flex justify-end">
-            <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
-                <DialogTrigger asChild>
+        <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
+            <DialogTrigger asChild>
+                <div className="flex justify-end">
                     <Button onClick={handleOpenNew}>
                     <Plus className="mr-2 h-4 w-4" />
                     New Document
                     </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
-                    <DialogHeader>
-                        <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4 flex-grow flex flex-col min-h-0">
-                        <Input 
-                            placeholder="Enter document name..."
-                            value={letterName}
-                            onChange={(e) => setLetterName(e.target.value)}
-                        />
-                        <div className="bg-white text-black rounded-md flex-grow min-h-0 pb-12">
-                            <ReactQuill 
-                                theme="snow" 
-                                value={letterContent} 
-                                onChange={setLetterContent}
-                                modules={modules}
-                                className="h-full"
-                            />
-                        </div>
+                </div>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                <DialogHeader>
+                    <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 flex-grow flex flex-col min-h-0">
+                    <Input 
+                        placeholder="Enter document name..."
+                        value={letterName}
+                        onChange={(e) => setLetterName(e.target.value)}
+                    />
+                    <div className="bg-white text-black rounded-md flex-grow min-h-0 pb-12">
+                       <LetterEditor value={letterContent} onChange={setLetterContent} />
                     </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
-                        <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
+                    <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
         
        <div className="rounded-md border">
         <Table>
