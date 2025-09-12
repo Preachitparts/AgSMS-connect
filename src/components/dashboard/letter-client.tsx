@@ -5,7 +5,7 @@ import { useState } from 'react';
 import jsPDF from "jspdf";
 import { saveAs } from 'file-saver';
 import { Button } from '@/components/ui/button';
-import { FileDown, Plus, MoreHorizontal, Edit, Trash2, FileWarning, Sparkles, Loader2 } from 'lucide-react';
+import { FileDown, Plus, MoreHorizontal, Edit, Trash2, FileWarning, Sparkles, Loader2, Eye } from 'lucide-react';
 import { useFirestoreCollection, useFirestoreDocument } from '@/hooks/use-firestore-collection';
 import { HubtelSettings, Letter } from '@/lib/types';
 import { Skeleton } from '../ui/skeleton';
@@ -50,6 +50,7 @@ import { DialogFooter } from '../ui/dialog';
 import { generateDocx } from '@/app/actions/generate-docx';
 import { Textarea } from '../ui/textarea';
 import { generateLetter } from '@/ai/flows/generate-letter-flow';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
 
 export function LetterClient() {
@@ -216,7 +217,7 @@ export function LetterClient() {
                     <DialogHeader>
                         <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-4 flex-grow flex flex-col min-h-0">
+                    <div className="grid grid-cols-2 gap-4">
                         <Input 
                             placeholder="Enter document name..."
                             value={letterName}
@@ -254,13 +255,24 @@ export function LetterClient() {
                                 </DialogContent>
                             </Dialog>
                         </div>
-                        <Textarea 
-                            placeholder="Type your document content here. You can use HTML tags for formatting."
-                            className="flex-grow"
-                            value={letterContent}
-                            onChange={(e) => setLetterContent(e.target.value)}
-                        />
                     </div>
+                     <Tabs defaultValue="edit" className="flex-grow flex flex-col min-h-0">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="edit">Edit</TabsTrigger>
+                            <TabsTrigger value="preview">Preview</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="edit" className="flex-grow">
+                             <Textarea 
+                                placeholder="Type your document content here. You can use HTML tags for formatting."
+                                className="h-full"
+                                value={letterContent}
+                                onChange={(e) => setLetterContent(e.target.value)}
+                            />
+                        </TabsContent>
+                        <TabsContent value="preview" className="flex-grow">
+                             <div className="prose prose-sm p-4 border rounded-md h-full overflow-auto bg-white text-black" dangerouslySetInnerHTML={{ __html: letterContent }} />
+                        </TabsContent>
+                    </Tabs>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
                         <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
