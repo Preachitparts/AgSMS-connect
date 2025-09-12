@@ -35,6 +35,7 @@ import { auth } from "@/lib/firebase";
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { useState } from "react";
 import { Member, Group, Report } from "@/lib/types";
+import { Label } from "@/components/ui/label";
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required."),
@@ -314,3 +315,5 @@ export function SettingsClient() {
     </Tabs>
   );
 }
+
+    
