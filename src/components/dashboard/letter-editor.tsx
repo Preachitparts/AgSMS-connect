@@ -2,8 +2,10 @@
 "use client";
 
 import React from 'react';
-import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
+
+// Dynamically import ReactQuill to ensure it's client-side only
+const ReactQuill = typeof window === 'object' ? require('react-quill') : () => false;
 
 interface LetterEditorProps {
     value: string;
