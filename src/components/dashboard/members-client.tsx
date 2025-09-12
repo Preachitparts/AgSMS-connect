@@ -101,7 +101,7 @@ export function MembersClient() {
       lastName: "", 
       phone: "",
       location: "",
-      groupId: "",
+      groupId: "none",
     },
   });
 
@@ -172,10 +172,10 @@ export function MembersClient() {
         dob_day: String(dob.getDate()),
         dob_month: String(dob.getMonth() + 1),
         dob_year: String(dob.getFullYear()),
-        groupId: currentGroup?.id || "",
+        groupId: currentGroup?.id || "none",
       });
     } else {
-      form.reset({ firstName: "", lastName: "", phone: "", gender: undefined, location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
+      form.reset({ firstName: "", lastName: "", phone: "", gender: undefined, location: "", groupId: "none", dob_day: undefined, dob_month: undefined, dob_year: undefined });
     }
   }, [editingMember, form, groups]);
 
@@ -208,7 +208,7 @@ export function MembersClient() {
 
   function handleOpenNewMemberDialog() {
     setEditingMember(null);
-    form.reset({ firstName: "", lastName: "", phone: "", gender: undefined, location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
+    form.reset({ firstName: "", lastName: "", phone: "", gender: undefined, location: "", groupId: "none", dob_day: undefined, dob_month: undefined, dob_year: undefined });
     setIsMemberDialogOpen(true);
   }
 
@@ -227,17 +227,21 @@ export function MembersClient() {
       dob: dob,
       location: values.location,
     };
+    
+    const newGroupId = values.groupId === "none" ? undefined : values.groupId;
 
     if (editingMember) {
       await updateMember(editingMember.id!, memberData);
-      // Handle group change on edit
+      
       const oldGroup = groups.find(g => g.memberIds.includes(editingMember.id!));
-      if (oldGroup && oldGroup.id !== values.groupId) {
+
+      if (oldGroup && oldGroup.id !== newGroupId) {
           const updatedOldGroupIds = oldGroup.memberIds.filter(id => id !== editingMember.id!);
           await updateGroup(oldGroup.id!, { memberIds: updatedOldGroupIds });
       }
-      if (values.groupId && values.groupId !== oldGroup?.id) {
-          const newGroup = groups.find(g => g.id === values.groupId);
+      
+      if (newGroupId && newGroupId !== oldGroup?.id) {
+          const newGroup = groups.find(g => g.id === newGroupId);
           if (newGroup) {
               const updatedNewGroupIds = [...newGroup.memberIds, editingMember.id!];
               await updateGroup(newGroup.id!, { memberIds: updatedNewGroupIds });
@@ -246,11 +250,11 @@ export function MembersClient() {
       toast({ title: "Member Updated", description: `${values.firstName} ${values.lastName} has been updated.` });
     } else {
       const newMemberDoc = await addMember(memberData as any);
-      if (values.groupId && newMemberDoc) {
-          const groupToUpdate = groups.find(g => g.id === values.groupId);
+      if (newGroupId && newMemberDoc) {
+          const groupToUpdate = groups.find(g => g.id === newGroupId);
           if (groupToUpdate) {
               const updatedMemberIds = [...groupToUpdate.memberIds, newMemberDoc.id];
-              await updateGroup(values.groupId, { memberIds: updatedMemberIds });
+              await updateGroup(newGroupId, { memberIds: updatedMemberIds });
           }
       }
       toast({ title: "Member Added", description: `${values.firstName} ${values.lastName} has been added.` });
@@ -406,7 +410,7 @@ export function MembersClient() {
                         </div>
                       </div>
                       <FormField control={form.control} name="location" render={({ field }) => ( <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Accra" {...field} /></FormControl><FormMessage /></FormItem> )} />
-                      <FormField control={form.control} name="groupId" render={({ field }) => ( <FormItem><FormLabel>Assign to Group</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent><SelectItem value="">Unassigned</SelectItem>{groups.map(g => <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                      <FormField control={form.control} name="groupId" render={({ field }) => ( <FormItem><FormLabel>Assign to Group</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent><SelectItem value="none">Unassigned</SelectItem>{groups.map(g => <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
                       <DialogFooter className="md:col-span-2 pt-4">
                         <Button type="submit">{editingMember ? 'Save Changes' : 'Add Member'}</Button>
                       </DialogFooter>
@@ -482,3 +486,5 @@ export function MembersClient() {
     </Card>
   );
 }
+
+    
