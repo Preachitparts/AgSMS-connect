@@ -10,7 +10,6 @@ const generateLetterheadHtml = async (settings?: HubtelSettings) => {
 
     let logoHtml = '';
     if (settings.churchLogoUrl) {
-      // Directly embed the URL. The library will handle fetching it.
       logoHtml = `<img src="${settings.churchLogoUrl}" style="width: 80px; height: 80px; float: left; margin-right: 20px;" />`;
     }
 
