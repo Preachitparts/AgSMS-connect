@@ -154,13 +154,13 @@ export function SettingsClient() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-2">
-                <Label>Email</Label>
-                <Input value={auth.currentUser?.email ?? 'No email found'} readOnly disabled />
-                <p className="text-sm text-muted-foreground">You cannot change your email address at this time.</p>
-            </div>
              <FormProvider {...passwordForm}>
-                <form onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4">
+                <div className="space-y-2">
+                    <Label>Email</Label>
+                    <Input value={auth.currentUser?.email ?? 'No email found'} readOnly disabled />
+                    <p className="text-sm text-muted-foreground">You cannot change your email address at this time.</p>
+                </div>
+                <form id="password-form" onSubmit={passwordForm.handleSubmit(onPasswordSubmit)} className="space-y-4 pt-6">
                     <FormField
                         control={passwordForm.control}
                         name="currentPassword"
@@ -232,7 +232,7 @@ export function SettingsClient() {
             </CardHeader>
             <CardContent>
                 <FormProvider {...appearanceForm}>
-                    <form className="space-y-4">
+                    <form id="appearance-form" className="space-y-4">
                         <FormField
                             control={appearanceForm.control}
                             name="theme"
@@ -316,4 +316,5 @@ export function SettingsClient() {
   );
 }
 
+    
     
