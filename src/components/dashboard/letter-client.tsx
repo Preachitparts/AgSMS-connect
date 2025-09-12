@@ -16,6 +16,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -192,41 +193,41 @@ export function LetterClient() {
   return (
     <div className="space-y-4">
         <div className="flex justify-end">
-             <Button onClick={handleOpenNew}>
-              <Plus className="mr-2 h-4 w-4" />
-              New Document
-            </Button>
+            <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
+                <DialogTrigger asChild>
+                    <Button onClick={handleOpenNew}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    New Document
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                    <DialogHeader>
+                        <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 flex-grow flex flex-col min-h-0">
+                        <Input 
+                            placeholder="Enter document name..."
+                            value={letterName}
+                            onChange={(e) => setLetterName(e.target.value)}
+                        />
+                        <div className="bg-white text-black rounded-md flex-grow min-h-0 pb-12">
+                            <ReactQuill 
+                                theme="snow" 
+                                value={letterContent} 
+                                onChange={setLetterContent}
+                                modules={modules}
+                                className="h-full"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
+                        <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
         
-        <Dialog open={isEditorOpen} onOpenChange={setIsEditorOpen}>
-            <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
-                <DialogHeader>
-                    <DialogTitle>{editingLetter ? 'Edit Document' : 'Create New Document'}</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 flex-grow flex flex-col min-h-0">
-                    <Input 
-                        placeholder="Enter document name..."
-                        value={letterName}
-                        onChange={(e) => setLetterName(e.target.value)}
-                    />
-                    <div className="bg-white text-black rounded-md flex-grow min-h-0 pb-12">
-                        <ReactQuill 
-                            theme="snow" 
-                            value={letterContent} 
-                            onChange={setLetterContent}
-                            modules={modules}
-                            className="h-full"
-                        />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setIsEditorOpen(false)}>Cancel</Button>
-                    <Button onClick={handleSaveLetter}>{editingLetter ? 'Save Changes' : 'Save Document'}</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-
-
        <div className="rounded-md border">
         <Table>
             <TableHeader>
