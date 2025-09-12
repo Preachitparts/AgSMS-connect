@@ -6,7 +6,6 @@ import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import jsPDF from "jspdf";
 import { saveAs } from 'file-saver';
-import HTMLtoDOCX from 'html-to-docx';
 import { Button } from '@/components/ui/button';
 import { FileDown, Plus, MoreHorizontal, Edit, Trash2, FileWarning } from 'lucide-react';
 import { useFirestoreCollection, useFirestoreDocument } from '@/hooks/use-firestore-collection';
@@ -15,11 +14,8 @@ import { Skeleton } from '../ui/skeleton';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -50,6 +46,8 @@ import {
 } from "@/components/ui/table";
 import { Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
+import { DialogFooter } from '../ui/dialog';
+import { generateDocx } from '@/app/actions/generate-docx';
 
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false });
@@ -97,6 +95,7 @@ export function LetterClient() {
     const letterData: Omit<Letter, 'id' | 'createdAt'> = {
         name: letterName,
         content: letterContent,
+        createdAt: Timestamp.now(),
     };
 
     if (editingLetter) {
@@ -118,56 +117,21 @@ export function LetterClient() {
       toast({ title: "Document Deleted" });
   }
 
-  const generateLetterheadHtml = async () => {
-    let logoHtml = '';
-    if (settings?.churchLogoUrl) {
-      try {
-        const response = await fetch(settings.churchLogoUrl);
-        const blob = await response.blob();
-        const reader = new FileReader();
-        logoHtml = await new Promise<string>((resolve, reject) => {
-          reader.onload = () => resolve(`<img src="${reader.result as string}" style="width: 80px; height: 80px; float: left; margin-right: 20px;" />`);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-      } catch (e) {
-        console.error("Error loading logo for docx", e);
-      }
-    }
-    const churchInfoHtml = `
-      <div style="text-align: left; margin-left: 100px; margin-bottom: 20px;">
-        <h1 style="margin:0;font-size:24px;">${settings?.churchName || ''}</h1>
-        <p style="margin:0;">${settings?.churchLocation || ''}</p>
-        <p style="margin:0;">${settings?.churchEmail || ''} | ${settings?.churchPhone || ''}</p>
-      </div>
-      <hr style="clear:both;"/>
-    `;
-    return `<div style="margin-bottom: 30px;">${logoHtml}${churchInfoHtml}</div>`;
-  }
-
   const handleDownload = async (format: "pdf" | "docx", letter: Letter) => {
     const doc = new jsPDF();
     const hasLetterhead = settings?.churchName;
 
     if (format === 'docx') {
-        const letterheadHtml = hasLetterhead ? await generateLetterheadHtml() : '';
-        const fullHtml = `
-            <!DOCTYPE html>
-            <html>
-            <head><title>${letter.name}</title></head>
-            <body>
-                ${letterheadHtml}
-                ${letter.content}
-            </body>
-            </html>
-        `;
-
         try {
-            const fileBuffer = await HTMLtoDOCX(fullHtml, undefined, {
-                footer: true,
-                pageNumber: true,
-            });
-            saveAs(fileBuffer as Blob, `${letter.name}.docx`);
+            const base64string = await generateDocx(letter.content, settings || undefined);
+            const byteCharacters = atob(base64string);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            const blob = new Blob([byteArray], {type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+            saveAs(blob, `${letter.name}.docx`);
             toast({ title: "DOCX Download Started" });
         } catch (error) {
             console.error("Error generating DOCX:", error);

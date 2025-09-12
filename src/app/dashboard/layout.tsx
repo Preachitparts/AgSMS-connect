@@ -34,10 +34,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
+        setLoading(false);
       } else {
         router.push("/");
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
@@ -63,7 +63,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }
   
   if (!user) {
-    return null; // The redirect is handled in the effect
+    // This case is primarily for the moment before the redirect happens.
+    // The redirect itself is handled in the useEffect.
+    return null; 
   }
 
   return (
