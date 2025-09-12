@@ -80,6 +80,9 @@ export async function generateDocx(htmlContent: string, settings?: HubtelSetting
             right: 720,
             bottom: 720,
             left: 720,
+            header: 360,
+            footer: 360,
+            gutter: 0
         },
         watermark: watermarkBase64 ? {
             type: 'image',
