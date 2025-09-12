@@ -90,7 +90,6 @@ export function MembersClient() {
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOption, setSortOption] = useState("name-asc");
-  const [locationFilter, setLocationFilter] = useState("all");
   const [groupFilter, setGroupFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -105,8 +104,6 @@ export function MembersClient() {
     },
   });
 
-  const uniqueLocations = useMemo(() => ["all", ...Array.from(new Set(members.map(m => m.location)))], [members]);
-  
   const filteredMembers = useMemo(() => {
     const isUnassignedFiltered = groupFilter === "unassigned";
 
@@ -119,14 +116,12 @@ export function MembersClient() {
           member.phone.includes(searchTerm) ||
           member.location.toLowerCase().includes(searchTermLower);
         
-        const locationMatch = locationFilter === "all" || member.location === locationFilter;
-        
         const memberGroupIds = groups.filter(g => g.memberIds.includes(member.id!)).map(g => g.id);
         const groupMatch = groupFilter === "all" || (memberGroupIds.length > 0 && memberGroupIds.includes(groupFilter));
 
         const unassignedMatch = isUnassignedFiltered && memberGroupIds.length === 0;
 
-        return searchMatch && locationMatch && (groupMatch || unassignedMatch || (groupFilter === "all" && !isUnassignedFiltered));
+        return searchMatch && (groupMatch || unassignedMatch || (groupFilter === "all" && !isUnassignedFiltered));
       })
       .sort((a, b) => {
         switch (sortOption) {
@@ -142,7 +137,7 @@ export function MembersClient() {
             return 0;
         }
       });
-  }, [members, groups, searchTerm, sortOption, locationFilter, groupFilter]);
+  }, [members, groups, searchTerm, sortOption, groupFilter]);
 
   const totalPages = Math.ceil(filteredMembers.length / ROWS_PER_PAGE);
   const paginatedMembers = useMemo(() => {
@@ -157,7 +152,7 @@ export function MembersClient() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, sortOption, locationFilter, groupFilter]);
+  }, [searchTerm, sortOption, groupFilter]);
 
   useEffect(() => {
     if (editingMember) {
@@ -310,16 +305,6 @@ export function MembersClient() {
                       <SelectItem value="name-desc">Name (Z-A)</SelectItem>
                       <SelectItem value="dob-asc">Birthday (Asc)</SelectItem>
                       <SelectItem value="dob-desc">Birthday (Desc)</SelectItem>
-                  </SelectContent>
-              </Select>
-              <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger className="w-full sm:w-[150px]">
-                      <SelectValue placeholder="Filter by Location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      {uniqueLocations.map(loc => (
-                        <SelectItem key={loc} value={loc}>{loc === 'all' ? 'All Locations' : loc}</SelectItem> 
-                      ))}
                   </SelectContent>
               </Select>
               <Select value={groupFilter} onValueChange={setGroupFilter}>
