@@ -107,18 +107,21 @@ export function MembersClient() {
   const filteredMembers = useMemo(() => {
     return members
       .filter(member => {
-        const searchMatch = searchTerm.toLowerCase() === "" ||
-          member.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          member.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        const searchTermLower = searchTerm.toLowerCase();
+        const searchMatch = searchTermLower === "" ||
+          member.firstName.toLowerCase().includes(searchTermLower) ||
+          member.lastName.toLowerCase().includes(searchTermLower) ||
           member.phone.includes(searchTerm) ||
-          member.location.toLowerCase().includes(searchTerm.toLowerCase());
+          member.location.toLowerCase().includes(searchTermLower);
         
         const locationMatch = locationFilter === "all" || member.location === locationFilter;
 
-        const memberGroups = groups.filter(g => g.memberIds.includes(member.id!));
-        const groupMatch = groupFilter === "all" || memberGroups.some(g => g.id === groupFilter);
+        const groupMatch = groupFilter === "all" || 
+                           groups.some(g => g.id === groupFilter && g.memberIds.includes(member.id!));
+        
+        const isUnassignedAndFiltered = groupFilter === "unassigned" && !groups.some(g => g.memberIds.includes(member.id!));
 
-        return searchMatch && locationMatch && groupMatch;
+        return searchMatch && locationMatch && (groupMatch || isUnassignedAndFiltered);
       })
       .sort((a, b) => {
         switch (sortOption) {
@@ -269,97 +272,102 @@ export function MembersClient() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex flex-col gap-4 md:flex-row md:justify-between">
-           <div className="relative w-full md:max-w-xs">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search by name, phone, location..."
-                    className="pl-9 w-full"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
+        <div className="flex flex-col gap-4">
+          <div className="relative w-full md:max-w-lg">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                  placeholder="Search by name, phone, location..."
+                  className="pl-9 w-full"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+              />
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center">
+              <Select value={sortOption} onValueChange={setSortOption}>
+                  <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Sort by..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+                      <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+                      <SelectItem value="dob-asc">Birthday (Asc)</SelectItem>
+                      <SelectItem value="dob-desc">Birthday (Desc)</SelectItem>
+                  </SelectContent>
+              </Select>
+              <Select value={locationFilter} onValueChange={setLocationFilter}>
+                  <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Filter by Location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {uniqueLocations.map(loc => (
+                        <SelectItem key={loc} value={loc}>{loc === 'all' ? 'All Locations' : loc}</SelectItem> 
+                      ))}
+                  </SelectContent>
+              </Select>
+              <Select value={groupFilter} onValueChange={setGroupFilter}>
+                  <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Filter by Group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Groups</SelectItem>
+                       <SelectItem value="unassigned">Unassigned</SelectItem>
+                      {groups.map(g => (
+                        <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem> 
+                      ))}
+                  </SelectContent>
+              </Select>
             </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center">
-            <Select value={sortOption} onValueChange={setSortOption}>
-                <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Sort by..." />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="name-asc">Name (A-Z)</SelectItem>
-                    <SelectItem value="name-desc">Name (Z-A)</SelectItem>
-                    <SelectItem value="dob-asc">Birthday (Asc)</SelectItem>
-                    <SelectItem value="dob-desc">Birthday (Desc)</SelectItem>
-                </SelectContent>
-            </Select>
-             <Select value={locationFilter} onValueChange={setLocationFilter}>
-                <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Filter by Location" />
-                </SelectTrigger>
-                <SelectContent>
-                    {uniqueLocations.map(loc => (
-                       <SelectItem key={loc} value={loc}>{loc === 'all' ? 'All Locations' : loc}</SelectItem> 
-                    ))}
-                </SelectContent>
-            </Select>
-            <Select value={groupFilter} onValueChange={setGroupFilter}>
-                <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Filter by Group" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">All Groups</SelectItem>
-                    {groups.map(g => (
-                       <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem> 
-                    ))}
-                </SelectContent>
-            </Select>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="w-full">
-                  <FileDown className="mr-2 h-4 w-4" />
-                  Download
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onClick={() => handleDownload("pdf")}>Download as PDF</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleDownload("csv")}>Download as CSV</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Dialog open={isMemberDialogOpen} onOpenChange={setIsMemberDialogOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={handleOpenNewMemberDialog} className="w-full sm:w-auto">
-                  <Plus className="mr-2" />
-                  New Member
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[600px]">
-                <DialogHeader>
-                  <DialogTitle>{editingMember ? 'Edit Member' : 'Add New Member'}</DialogTitle>
-                  <DialogDescription>
-                    {editingMember ? 'Update the details for this contact.' : 'Enter the details of the new contact.'}
-                  </DialogDescription>
-                </DialogHeader>
-                <FormProvider {...form}>
-                  <form onSubmit={form.handleSubmit(handleMemberSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
-                    <FormField control={form.control} name="firstName" render={({ field }) => ( <FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="lastName" render={({ field }) => ( <FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="+233244000000" {...field} /></FormControl><FormMessage /></FormItem> )} />
-                    <div className="md:col-span-2">
-                      <FormLabel>Date of Birth</FormLabel>
-                      <div className="grid grid-cols-3 gap-2 mt-2">
-                          <FormField control={form.control} name="dob_day" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger></FormControl><SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                          <FormField control={form.control} name="dob_month" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger></FormControl><SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{format(new Date(2000, m - 1), 'MMMM')}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                          <FormField control={form.control} name="dob_year" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger></FormControl><SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+            <div className="flex items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="w-full sm:w-auto">
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Download
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => handleDownload("pdf")}>Download as PDF</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDownload("csv")}>Download as CSV</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Dialog open={isMemberDialogOpen} onOpenChange={setIsMemberDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={handleOpenNewMemberDialog} className="w-full sm:w-auto">
+                    <Plus className="mr-2" />
+                    New Member
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>{editingMember ? 'Edit Member' : 'Add New Member'}</DialogTitle>
+                    <DialogDescription>
+                      {editingMember ? 'Update the details for this contact.' : 'Enter the details of the new contact.'}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <FormProvider {...form}>
+                    <form onSubmit={form.handleSubmit(handleMemberSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
+                      <FormField control={form.control} name="firstName" render={({ field }) => ( <FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                      <FormField control={form.control} name="lastName" render={({ field }) => ( <FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                      <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="+233244000000" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                      <div className="md:col-span-2">
+                        <FormLabel>Date of Birth</FormLabel>
+                        <div className="grid grid-cols-3 gap-2 mt-2">
+                            <FormField control={form.control} name="dob_day" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger></FormControl><SelectContent>{days.map(d => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                            <FormField control={form.control} name="dob_month" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger></FormControl><SelectContent>{months.map(m => <SelectItem key={m} value={String(m)}>{format(new Date(2000, m - 1), 'MMMM')}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                            <FormField control={form.control} name="dob_year" render={({ field }) => ( <FormItem><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger></FormControl><SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                        </div>
                       </div>
-                    </div>
-                    <FormField control={form.control} name="location" render={({ field }) => ( <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Accra" {...field} /></FormControl><FormMessage /></FormItem> )} />
-                    <FormField control={form.control} name="groupId" render={({ field }) => ( <FormItem><FormLabel>Assign to Group</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent>{groups.map(g => <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
-                    <DialogFooter className="md:col-span-2 pt-4">
-                      <Button type="submit">{editingMember ? 'Save Changes' : 'Add Member'}</Button>
-                    </DialogFooter>
-                  </form>
-                </FormProvider>
-              </DialogContent>
-            </Dialog>
+                      <FormField control={form.control} name="location" render={({ field }) => ( <FormItem><FormLabel>Location</FormLabel><FormControl><Input placeholder="e.g., Accra" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                      <FormField control={form.control} name="groupId" render={({ field }) => ( <FormItem><FormLabel>Assign to Group</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a group" /></SelectTrigger></FormControl><SelectContent><SelectItem value="">Unassigned</SelectItem>{groups.map(g => <SelectItem key={g.id} value={g.id!}>{g.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem> )} />
+                      <DialogFooter className="md:col-span-2 pt-4">
+                        <Button type="submit">{editingMember ? 'Save Changes' : 'Add Member'}</Button>
+                      </DialogFooter>
+                    </form>
+                  </FormProvider>
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
         </div>
 
@@ -421,3 +429,5 @@ export function MembersClient() {
     </Card>
   );
 }
+
+    
