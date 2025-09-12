@@ -58,3 +58,11 @@ export interface Letter {
   content: string;
   createdAt: Timestamp;
 }
+
+export interface AppUser {
+    uid: string;
+    email: string;
+    role: 'Admin' | 'Editor' | 'Viewer';
+    disabled: boolean;
+    createdAt: string;
+}

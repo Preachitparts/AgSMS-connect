@@ -1,6 +1,6 @@
 
+import { UsersClient } from "@/components/dashboard/users-client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users } from "lucide-react";
 
 export default function UsersPage() {
   return (
@@ -15,15 +15,11 @@ export default function UsersPage() {
         <CardHeader>
           <CardTitle>User Management</CardTitle>
           <CardDescription>
-            This feature is not yet implemented.
+            Add, edit, or remove users who can access this dashboard.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center text-center gap-4 py-16">
-            <Users className="w-16 h-16 text-muted-foreground/50"/>
-            <h3 className="font-semibold">Coming Soon</h3>
-            <p className="text-muted-foreground max-w-sm">
-                The ability to add multiple users with different roles and permissions is planned for a future update.
-            </p>
+        <CardContent>
+          <UsersClient />
         </CardContent>
       </Card>
     </div>
