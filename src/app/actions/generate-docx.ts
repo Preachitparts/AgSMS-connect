@@ -66,31 +66,32 @@ export async function generateDocx(htmlContent: string, settings?: HubtelSetting
     `;
 
     const fileBuffer = await HTMLtoDOCX(fullHtml, undefined, {
-        header: {
-            html: headerHtml
+        header: true, // Use `true` to enable header and provide content in `header.html`
+        footer: true, // Use `true` to enable footer and provide content in `footer.html`
+        headerType: 'default',
+        footerType: 'default',
+        headerHtml: `<div style="text-align: center;">${headerHtml}</div>`,
+        footerHtml: `<div style="text-align: center;">${footerHtml}</div>`,
+        pageNumber: {
+          align: 'center',
+          format: 'Page {page} of {pages}'
         },
-        footer: {
-            html: footerHtml
-        },
-        pageNumber: true,
         font: 'Times New Roman',
         fontSize: '12pt',
         margins: {
-            top: 720,
-            right: 720,
-            bottom: 720,
-            left: 720,
-            header: 360,
-            footer: 360,
+            top: 1440, // 1 inch
+            right: 1440,
+            bottom: 1440, // 1 inch
+            left: 1440,
+            header: 720, // 0.5 inch
+            footer: 720, // 0.5 inch
             gutter: 0
         },
         watermark: watermarkBase64 ? {
             type: 'image',
             base64: watermarkBase64,
             options: {
-                // washout: false makes it more visible.
                 washout: false, 
-                // Center the watermark.
                 center: 'h', 
             }
         } : undefined,
@@ -105,3 +106,4 @@ export async function generateDocx(htmlContent: string, settings?: HubtelSetting
 
     throw new Error('Failed to generate DOCX file.');
 }
+

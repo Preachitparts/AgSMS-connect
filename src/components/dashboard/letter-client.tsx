@@ -164,72 +164,76 @@ export function LetterClient() {
     }
 
     // PDF Generation
-    const doc = new jsPDF();
-    const hasLetterhead = settings?.churchName;
-    let startY = 20;
+    const doc = new jsPDF({
+        unit: 'pt',
+        format: 'a4'
+    });
+    const docWidth = doc.internal.pageSize.getWidth();
+    const margin = 72; // 1 inch
 
-     // Watermark
+    // Add watermark
     if (settings?.churchLogoUrl) {
-        const watermarkUri = await getImageDataUri(settings.churchLogoUrl);
-        if (watermarkUri) {
-            try {
-                const imgProps = doc.getImageProperties(watermarkUri);
-                const docWidth = doc.internal.pageSize.getWidth();
-                const docHeight = doc.internal.pageSize.getHeight();
-                const ratio = imgProps.width / imgProps.height;
-                let imgWidth = docWidth * 0.75;
-                let imgHeight = imgWidth / ratio;
-                
-                if (imgHeight > docHeight * 0.75) {
-                    imgHeight = docHeight * 0.75;
-                    imgWidth = imgHeight * ratio;
-                }
-                
-                const x = (docWidth - imgWidth) / 2;
-                const y = (docHeight - imgHeight) / 2;
-
-                doc.addImage(watermarkUri, 'PNG', x, y, imgWidth, imgHeight, undefined, 'FAST', 0.15);
-            } catch (e) {
-                console.error("Error adding watermark to PDF", e);
-            }
-        }
+      const watermarkUri = await getImageDataUri(settings.churchLogoUrl);
+      if (watermarkUri) {
+          try {
+              const imgProps = doc.getImageProperties(watermarkUri);
+              const docHeight = doc.internal.pageSize.getHeight();
+              const ratio = imgProps.width / imgProps.height;
+              let imgWidth = docWidth * 0.75;
+              let imgHeight = imgWidth / ratio;
+              if (imgHeight > docHeight * 0.75) {
+                  imgHeight = docHeight * 0.75;
+                  imgWidth = imgHeight * ratio;
+              }
+              const x = (docWidth - imgWidth) / 2;
+              const y = (docHeight - imgHeight) / 2;
+              doc.addImage(watermarkUri, 'PNG', x, y, imgWidth, imgHeight, undefined, 'FAST', 0.15);
+          } catch (e) { console.error("Error adding watermark to PDF", e); }
+      }
     }
 
 
-    if (hasLetterhead) {
-         if (settings.churchLogoUrl) {
-            const logoUri = await getImageDataUri(settings.churchLogoUrl);
-            if (logoUri) {
-                try {
-                    doc.addImage(logoUri, 'PNG', doc.internal.pageSize.getWidth() / 2 - 10, 15, 20, 20);
-                } catch (e) { console.error("Error loading logo for PDF", e); }
-            }
-        }
-        doc.setFontSize(18);
-        doc.text(settings.churchName!, doc.internal.pageSize.getWidth() / 2, 45, { align: 'center' });
-        doc.line(15, 50, doc.internal.pageSize.getWidth() - 15, 50);
-        startY = 60;
-    }
-    
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = letter.content;
     
     await doc.html(tempDiv, {
-        x: 15,
-        y: startY,
-        width: 180,
-        windowWidth: 650 
+        x: margin,
+        y: margin, // Top margin
+        width: docWidth - (margin * 2),
+        windowWidth: docWidth - (margin * 2),
+        autoPaging: 'text',
+        margin: [0, 0, margin, 0] // Bottom margin
     });
 
-    if (hasLetterhead) {
-        const pageCount = doc.getNumberOfPages();
-        for (let i = 1; i <= pageCount; i++) {
-            doc.setPage(i);
-            const pageHeight = doc.internal.pageSize.getHeight();
-            doc.setFontSize(8);
-            doc.line(15, pageHeight - 25, doc.internal.pageSize.getWidth() - 15, pageHeight - 25);
+    const pageCount = doc.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        const pageHeight = doc.internal.pageSize.getHeight();
+
+        // Header on each page
+        if (settings?.churchName) {
+            if (settings.churchLogoUrl) {
+                const logoUri = await getImageDataUri(settings.churchLogoUrl);
+                if (logoUri) {
+                    try {
+                        doc.addImage(logoUri, 'PNG', docWidth / 2 - 22.5, 20, 45, 45);
+                    } catch (e) { console.error("Error loading logo for PDF header", e); }
+                }
+            }
+            doc.setFontSize(14).setFont('helvetica', 'bold');
+            doc.text(settings.churchName, docWidth / 2, 80, { align: 'center' });
+            doc.setLineWidth(0.5);
+            doc.line(margin, 90, docWidth - margin, 90);
+        }
+
+        // Footer on each page
+        if (settings) {
+            doc.setLineWidth(0.5);
+            doc.line(margin, pageHeight - 50, docWidth - margin, pageHeight - 50);
             const footerParts = [settings.churchEmail, settings.churchPhone, settings.churchLocation].filter(Boolean);
-            doc.text(footerParts.join(' | '), doc.internal.pageSize.getWidth() / 2, pageHeight - 15, { align: 'center'});
+            doc.setFontSize(9).setFont('helvetica', 'normal');
+            doc.text(footerParts.join(' | '), docWidth / 2, pageHeight - 35, { align: 'center' });
+            doc.text(`Page ${i} of ${pageCount}`, docWidth / 2, pageHeight - 20, { align: 'center' });
         }
     }
 
@@ -317,7 +321,7 @@ export function LetterClient() {
                             </Dialog>
                         </div>
                     </div>
-                     <div className="flex-grow min-h-0">
+                     <div className="flex-grow min-h-0 overflow-y-auto">
                         {isClient && (
                             <LetterEditor
                                 value={letterContent}
@@ -410,3 +414,4 @@ export function LetterClient() {
 }
 
     
+
