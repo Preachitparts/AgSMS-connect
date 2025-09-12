@@ -24,6 +24,7 @@ export interface Member {
   lastName: string;
   phone: string;
   dob: Timestamp;
+  gender: 'Male' | 'Female';
   location: string;
   createdAt: Timestamp;
 }
@@ -33,5 +34,13 @@ export interface Group {
   name: string;
   color: string;
   memberIds: string[];
+  createdAt: Timestamp;
+}
+
+export interface AttendanceSession {
+  id?: string;
+  date: Timestamp;
+  name: string;
+  presentMemberIds: string[];
   createdAt: Timestamp;
 }

@@ -23,6 +23,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -60,11 +61,13 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { Timestamp } from "firebase/firestore";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 
 const memberSchema = z.object({
   firstName: z.string().min(2, "First name must be at least 2 characters."),
   lastName: z.string().min(2, "Last name must be at least 2 characters."),
   phone: z.string().regex(/^\+?[1-9]\d{1,14}$/, "Please enter a valid phone number."),
+  gender: z.enum(["Male", "Female"], { required_error: "Gender is required." }),
   dob_day: z.string().min(1),
   dob_month: z.string().min(1),
   dob_year: z.string().min(1),
@@ -105,6 +108,8 @@ export function MembersClient() {
   const uniqueLocations = useMemo(() => ["all", ...Array.from(new Set(members.map(m => m.location)))], [members]);
   
   const filteredMembers = useMemo(() => {
+    const isUnassignedFiltered = groupFilter === "unassigned";
+
     return members
       .filter(member => {
         const searchTermLower = searchTerm.toLowerCase();
@@ -115,13 +120,13 @@ export function MembersClient() {
           member.location.toLowerCase().includes(searchTermLower);
         
         const locationMatch = locationFilter === "all" || member.location === locationFilter;
-
-        const groupMatch = groupFilter === "all" || 
-                           groups.some(g => g.id === groupFilter && g.memberIds.includes(member.id!));
         
-        const isUnassignedAndFiltered = groupFilter === "unassigned" && !groups.some(g => g.memberIds.includes(member.id!));
+        const memberGroupIds = groups.filter(g => g.memberIds.includes(member.id!)).map(g => g.id);
+        const groupMatch = groupFilter === "all" || (memberGroupIds.length > 0 && memberGroupIds.includes(groupFilter));
 
-        return searchMatch && locationMatch && (groupMatch || isUnassignedAndFiltered);
+        const unassignedMatch = isUnassignedFiltered && memberGroupIds.length === 0;
+
+        return searchMatch && locationMatch && (groupMatch || unassignedMatch || (groupFilter === "all" && !isUnassignedFiltered));
       })
       .sort((a, b) => {
         switch (sortOption) {
@@ -144,6 +149,11 @@ export function MembersClient() {
     const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
     return filteredMembers.slice(startIndex, startIndex + ROWS_PER_PAGE);
   }, [filteredMembers, currentPage]);
+  
+  const startIndex = (currentPage - 1) * ROWS_PER_PAGE;
+
+  const maleCount = filteredMembers.filter(m => m.gender === 'Male').length;
+  const femaleCount = filteredMembers.filter(m => m.gender === 'Female').length;
 
   useEffect(() => {
     setCurrentPage(1);
@@ -157,6 +167,7 @@ export function MembersClient() {
         firstName: editingMember.firstName,
         lastName: editingMember.lastName,
         phone: editingMember.phone,
+        gender: editingMember.gender,
         location: editingMember.location,
         dob_day: String(dob.getDate()),
         dob_month: String(dob.getMonth() + 1),
@@ -164,7 +175,7 @@ export function MembersClient() {
         groupId: currentGroup?.id || "",
       });
     } else {
-      form.reset({ firstName: "", lastName: "", phone: "", location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
+      form.reset({ firstName: "", lastName: "", phone: "", gender: undefined, location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
     }
   }, [editingMember, form, groups]);
 
@@ -172,6 +183,7 @@ export function MembersClient() {
     const dataToExport = filteredMembers.map(m => ({
       Name: `${m.firstName} ${m.lastName}`,
       Phone: m.phone,
+      Gender: m.gender,
       "Date of Birth": format(m.dob.toDate(), "dd MMMM, yyyy"),
       Location: m.location,
       Group: groups.find(g => g.memberIds.includes(m.id!))?.name || "N/A"
@@ -180,7 +192,7 @@ export function MembersClient() {
     if (format === "pdf") {
       const doc = new jsPDF();
       autoTable(doc, {
-        head: [['Name', 'Phone', 'Date of Birth', 'Location', 'Group']],
+        head: [['Name', 'Phone', 'Gender', 'Date of Birth', 'Location', 'Group']],
         body: dataToExport.map(Object.values),
       });
       doc.save("members.pdf");
@@ -196,7 +208,7 @@ export function MembersClient() {
 
   function handleOpenNewMemberDialog() {
     setEditingMember(null);
-    form.reset({ firstName: "", lastName: "", phone: "", location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
+    form.reset({ firstName: "", lastName: "", phone: "", gender: undefined, location: "", groupId: "", dob_day: undefined, dob_month: undefined, dob_year: undefined });
     setIsMemberDialogOpen(true);
   }
 
@@ -211,6 +223,7 @@ export function MembersClient() {
       firstName: values.firstName,
       lastName: values.lastName,
       phone: values.phone,
+      gender: values.gender,
       dob: dob,
       location: values.location,
     };
@@ -285,7 +298,7 @@ export function MembersClient() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center">
               <Select value={sortOption} onValueChange={setSortOption}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full sm:w-[150px]">
                       <SelectValue placeholder="Sort by..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -296,7 +309,7 @@ export function MembersClient() {
                   </SelectContent>
               </Select>
               <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full sm:w-[150px]">
                       <SelectValue placeholder="Filter by Location" />
                   </SelectTrigger>
                   <SelectContent>
@@ -306,7 +319,7 @@ export function MembersClient() {
                   </SelectContent>
               </Select>
               <Select value={groupFilter} onValueChange={setGroupFilter}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full sm:w-[150px]">
                       <SelectValue placeholder="Filter by Group" />
                   </SelectTrigger>
                   <SelectContent>
@@ -350,6 +363,40 @@ export function MembersClient() {
                       <FormField control={form.control} name="firstName" render={({ field }) => ( <FormItem><FormLabel>First Name</FormLabel><FormControl><Input placeholder="John" {...field} /></FormControl><FormMessage /></FormItem> )} />
                       <FormField control={form.control} name="lastName" render={({ field }) => ( <FormItem><FormLabel>Last Name</FormLabel><FormControl><Input placeholder="Doe" {...field} /></FormControl><FormMessage /></FormItem> )} />
                       <FormField control={form.control} name="phone" render={({ field }) => ( <FormItem className="md:col-span-2"><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="+233244000000" {...field} /></FormControl><FormMessage /></FormItem> )} />
+                      <FormField
+                          control={form.control}
+                          name="gender"
+                          render={({ field }) => (
+                            <FormItem className="space-y-3 md:col-span-2">
+                              <FormLabel>Gender</FormLabel>
+                              <FormControl>
+                                <RadioGroup
+                                  onValueChange={field.onChange}
+                                  defaultValue={field.value}
+                                  className="flex space-x-4"
+                                >
+                                  <FormItem className="flex items-center space-x-2 space-y-0">
+                                    <FormControl>
+                                      <RadioGroupItem value="Male" />
+                                    </FormControl>
+                                    <FormLabel className="font-normal">
+                                      Male
+                                    </FormLabel>
+                                  </FormItem>
+                                  <FormItem className="flex items-center space-x-2 space-y-0">
+                                    <FormControl>
+                                      <RadioGroupItem value="Female" />
+                                    </FormControl>
+                                    <FormLabel className="font-normal">
+                                      Female
+                                    </FormLabel>
+                                  </FormItem>
+                                </RadioGroup>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                       <div className="md:col-span-2">
                         <FormLabel>Date of Birth</FormLabel>
                         <div className="grid grid-cols-3 gap-2 mt-2">
@@ -375,24 +422,26 @@ export function MembersClient() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]">#</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead className="hidden sm:table-cell">Phone</TableHead>
                 <TableHead className="hidden lg:table-cell">Birthday</TableHead>
-                <TableHead className="hidden md:table-cell">Location</TableHead>
+                <TableHead className="hidden md:table-cell">Gender</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {paginatedMembers.length > 0 ? (
-                paginatedMembers.map((member) => (
+                paginatedMembers.map((member, index) => (
                   <TableRow key={member.id}>
+                    <TableCell>{startIndex + index + 1}</TableCell>
                     <TableCell className="font-medium">
                       <div>{member.firstName} {member.lastName}</div>
                       <div className="text-muted-foreground sm:hidden">{member.phone}</div>
                     </TableCell>
                     <TableCell className="hidden sm:table-cell">{member.phone}</TableCell>
                     <TableCell className="hidden lg:table-cell">{format(member.dob.toDate(), "dd MMMM")}</TableCell>
-                    <TableCell className="hidden md:table-cell">{member.location}</TableCell>
+                    <TableCell className="hidden md:table-cell">{member.gender}</TableCell>
                     <TableCell className="text-right">
                        <Button variant="ghost" size="icon" onClick={() => handleOpenEditMemberDialog(member)}>
                         <Edit className="h-4 w-4" />
@@ -414,20 +463,22 @@ export function MembersClient() {
           </Table>
         </div>
         
-        {totalPages > 1 && (
-            <div className="flex items-center justify-between">
-                <div className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages}
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))} disabled={currentPage === 1}>Previous</Button>
-                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))} disabled={currentPage === totalPages}>Next</Button>
-                </div>
+         <CardFooter className="flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm text-muted-foreground">
+                Showing <strong>{Math.min(startIndex + 1, filteredMembers.length)}-{Math.min(startIndex + ROWS_PER_PAGE, filteredMembers.length)}</strong> of <strong>{filteredMembers.length}</strong> members. 
+                (Males: {maleCount}, Females: {femaleCount})
             </div>
-        )}
+            {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(1)} disabled={currentPage === 1}>{"<<"}</Button>
+                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))} disabled={currentPage === 1}>Previous</Button>
+                     <span className="text-sm text-muted-foreground">Page {currentPage} of {totalPages}</span>
+                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))} disabled={currentPage === totalPages}>Next</Button>
+                    <Button variant="outline" size="sm" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages}>{">>"}</Button>
+                </div>
+            )}
+        </CardFooter>
       </CardContent>
     </Card>
   );
 }
-
-    
