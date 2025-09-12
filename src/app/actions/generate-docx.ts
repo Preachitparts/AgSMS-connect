@@ -33,14 +33,15 @@ export async function generateDocx(htmlContent: string, settings?: HubtelSetting
         if (settings.churchLogoUrl) {
             logoDataUri = await getImageDataUri(settings.churchLogoUrl);
             if (logoDataUri) {
+                // The watermark requires the base64 string without the data URI prefix.
                 watermarkBase64 = logoDataUri.split(',')[1];
             }
         }
         
         headerHtml = `
-            <div style="display: flex; align-items: center; margin-bottom: 20px;">
-                ${logoDataUri ? `<img src="${logoDataUri}" style="width: 50px; height: 50px; margin-right: 15px;" />` : ''}
-                <h1 style="margin: 0; font-size: 20px;">${settings.churchName || ''}</h1>
+            <div style="text-align: center; margin-bottom: 20px;">
+                ${logoDataUri ? `<img src="${logoDataUri}" style="width: 60px; height: 60px; margin: 0 auto;" />` : ''}
+                <h1 style="margin: 10px 0 0 0; font-size: 20px; text-align: center;">${settings.churchName || ''}</h1>
             </div>
             <hr />
         `;
@@ -81,11 +82,13 @@ export async function generateDocx(htmlContent: string, settings?: HubtelSetting
             left: 720,
         },
         watermark: watermarkBase64 ? {
-            text: '',
             type: 'image',
             base64: watermarkBase64,
             options: {
-                washout: true,
+                // washout: false makes it more visible.
+                washout: false, 
+                // Center the watermark.
+                center: 'h', 
             }
         } : undefined,
     });
@@ -99,5 +102,3 @@ export async function generateDocx(htmlContent: string, settings?: HubtelSetting
 
     throw new Error('Failed to generate DOCX file.');
 }
-
-    
