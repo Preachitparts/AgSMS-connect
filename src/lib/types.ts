@@ -6,6 +6,12 @@ export interface HubtelSettings {
   clientSecret: string;
   senderId: string;
   createdAt: Timestamp;
+  // Letterhead settings
+  churchLogoUrl?: string;
+  churchName?: string;
+  churchLocation?: string;
+  churchEmail?: string;
+  churchPhone?: string;
 }
 
 export interface Report {

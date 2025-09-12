@@ -2,9 +2,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useFirestoreCollection } from "@/hooks/use-firestore-collection";
-import type { Member, AttendanceSession } from "@/lib/types";
-import { Plus, Search, Check, ChevronLeft } from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import * as XLSX from "xlsx";
+import { useFirestoreCollection, useFirestoreDocument } from "@/hooks/use-firestore-collection";
+import type { Member, AttendanceSession, HubtelSettings } from "@/lib/types";
+import { Plus, Search, Check, ChevronLeft, MoreHorizontal, Edit, Trash2, FileDown } from "lucide-react";
 import { Timestamp } from "firebase/firestore";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -17,6 +20,23 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -33,15 +53,12 @@ import { Skeleton } from "../ui/skeleton";
 export function AttendanceClient() {
   const { toast } = useToast();
   const { data: members, loading: membersLoading } = useFirestoreCollection<Member>("members");
-  const { 
-    data: sessions, 
-    addData: addSession, 
-    updateData: updateSession,
-    loading: sessionsLoading 
-  } = useFirestoreCollection<AttendanceSession>("attendance");
+  const { data: sessions, addData: addSession, updateData: updateSession, deleteData: deleteSession, loading: sessionsLoading } = useFirestoreCollection<AttendanceSession>("attendance");
+  const { data: settings, loading: settingsLoading } = useFirestoreDocument<HubtelSettings>("settings", "hubtel-credentials");
 
   const [isSessionDialogOpen, setIsSessionDialogOpen] = useState(false);
-  const [newSessionName, setNewSessionName] = useState("");
+  const [editingSession, setEditingSession] = useState<AttendanceSession | null>(null);
+  const [sessionName, setSessionName] = useState("");
   const [selectedSession, setSelectedSession] = useState<AttendanceSession | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -53,20 +70,44 @@ export function AttendanceClient() {
     );
   }, [members, selectedSession, searchTerm]);
 
-  async function handleCreateSession() {
-    if (!newSessionName.trim()) {
+  function handleOpenNewSessionDialog() {
+    setEditingSession(null);
+    setSessionName("");
+    setIsSessionDialogOpen(true);
+  }
+
+  function handleOpenEditSessionDialog(session: AttendanceSession) {
+    setEditingSession(session);
+    setSessionName(session.name);
+    setIsSessionDialogOpen(true);
+  }
+
+  async function handleSessionSubmit() {
+    if (!sessionName.trim()) {
       toast({ variant: "destructive", title: "Session name is required." });
       return;
     }
-    const newSession: Omit<AttendanceSession, 'id'|'createdAt'> = {
-      name: newSessionName,
-      date: Timestamp.now(),
-      presentMemberIds: [],
-    };
-    await addSession(newSession as any);
-    toast({ title: "Session Created", description: `Session "${newSessionName}" has been created.` });
-    setNewSessionName("");
+
+    if (editingSession) {
+      await updateSession(editingSession.id!, { name: sessionName });
+      toast({ title: "Session Updated", description: `Session "${sessionName}" has been updated.` });
+    } else {
+      const newSession: Omit<AttendanceSession, 'id'|'createdAt'> = {
+        name: sessionName,
+        date: Timestamp.now(),
+        presentMemberIds: [],
+      };
+      await addSession(newSession as any);
+      toast({ title: "Session Created", description: `Session "${sessionName}" has been created.` });
+    }
+    setSessionName("");
+    setEditingSession(null);
     setIsSessionDialogOpen(false);
+  }
+  
+  async function handleDeleteSession(sessionId: string) {
+      await deleteSession(sessionId);
+      toast({ title: "Session Deleted" });
   }
 
   async function handleAttendanceChange(memberId: string, isPresent: boolean) {
@@ -80,10 +121,70 @@ export function AttendanceClient() {
     }
     
     await updateSession(selectedSession.id!, { presentMemberIds: updatedPresentIds });
+    // Optimistically update UI
     setSelectedSession(prev => prev ? { ...prev, presentMemberIds: updatedPresentIds } : null);
   }
 
-  if (membersLoading || sessionsLoading) {
+  const handleDownload = async (format: "pdf" | "csv", session: AttendanceSession) => {
+    const presentMembers = members.filter(m => session.presentMemberIds.includes(m.id!));
+    const dataToExport = presentMembers.map(m => ({
+      Name: `${m.firstName} ${m.lastName}`,
+      Phone: m.phone,
+      Gender: m.gender,
+      Location: m.location,
+    }));
+
+    if (format === "csv") {
+      const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Attendance");
+      XLSX.writeFile(workbook, `attendance_${session.name}.csv`);
+    } else {
+        const doc = new jsPDF();
+        
+        // Letterhead
+        const hasLetterhead = settings?.churchName;
+        if (hasLetterhead) {
+          if (settings.churchLogoUrl) {
+              try {
+                const response = await fetch(settings.churchLogoUrl);
+                const blob = await response.blob();
+                const reader = new FileReader();
+                await new Promise<void>((resolve, reject) => {
+                    reader.onload = () => {
+                        doc.addImage(reader.result as string, 'PNG', 15, 15, 30, 30);
+                        resolve();
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+              } catch (e) { console.error("Error loading logo for PDF", e); }
+          }
+          doc.setFontSize(18);
+          doc.text(settings.churchName!, 50, 25);
+          doc.setFontSize(10);
+          doc.text(settings.churchLocation!, 50, 32);
+          doc.text(`${settings.churchEmail} | ${settings.churchPhone}`, 50, 39);
+          doc.line(15, 50, 195, 50);
+        }
+
+        const startY = hasLetterhead ? 60 : 20;
+        doc.setFontSize(14);
+        doc.text(`Attendance Report: ${session.name}`, 15, startY);
+        doc.setFontSize(10);
+        doc.text(`Date: ${format(session.date.toDate(), "dd MMMM, yyyy")}`, 15, startY + 7);
+        doc.text(`Total Present: ${presentMembers.length}`, 15, startY + 14);
+
+        autoTable(doc, {
+            head: [['Name', 'Phone', 'Gender', 'Location']],
+            body: dataToExport.map(Object.values),
+            startY: startY + 20,
+        });
+        doc.save(`attendance_${session.name}.pdf`);
+    }
+  }
+
+  if (membersLoading || sessionsLoading || settingsLoading) {
     return <Skeleton className="h-40 w-full" />;
   }
 
@@ -136,6 +237,13 @@ export function AttendanceClient() {
                     <TableCell className="hidden sm:table-cell">{member.phone}</TableCell>
                     </TableRow>
                 ))}
+                {filteredMembers.length === 0 && (
+                     <TableRow>
+                        <TableCell colSpan={3} className="h-24 text-center">
+                            No members found.
+                        </TableCell>
+                    </TableRow>
+                )}
                 </TableBody>
             </Table>
         </div>
@@ -148,29 +256,29 @@ export function AttendanceClient() {
       <div className="flex justify-end">
         <Dialog open={isSessionDialogOpen} onOpenChange={setIsSessionDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button onClick={handleOpenNewSessionDialog}>
               <Plus className="mr-2 h-4 w-4" />
               New Session
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create New Attendance Session</DialogTitle>
+              <DialogTitle>{editingSession ? 'Edit Session' : 'Create New Session'}</DialogTitle>
               <DialogDescription>
-                Enter a name for this session (e.g., "Sunday Service", "Mid-week Prayer").
+                {editingSession ? 'Update the name for this session.' : 'Enter a name for this session (e.g., "Sunday Service").'}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
                 <label htmlFor="session-name" className="text-sm font-medium">Session Name</label>
                 <Input
                     id="session-name"
-                    value={newSessionName}
-                    onChange={(e) => setNewSessionName(e.target.value)}
+                    value={sessionName}
+                    onChange={(e) => setSessionName(e.target.value)}
                     placeholder="e.g., Sunday Morning Service"
                 />
             </div>
             <DialogFooter>
-              <Button onClick={handleCreateSession}>Create Session</Button>
+              <Button onClick={handleSessionSubmit}>{editingSession ? 'Save Changes' : 'Create Session'}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -182,21 +290,65 @@ export function AttendanceClient() {
             <TableRow>
                 <TableHead>Session Name</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Attendance</TableHead>
+                <TableHead className="hidden sm:table-cell text-right">Attendance</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
             </TableRow>
             </TableHeader>
             <TableBody>
             {sessions.length > 0 ? (
                 sessions.map((session) => (
-                <TableRow key={session.id} className="cursor-pointer" onClick={() => setSelectedSession(session)}>
-                    <TableCell className="font-medium">{session.name}</TableCell>
-                    <TableCell>{format(session.date.toDate(), "dd MMM yyyy")}</TableCell>
-                    <TableCell className="text-right">{session.presentMemberIds.length} / {members.length}</TableCell>
+                <TableRow key={session.id}>
+                    <TableCell className="font-medium cursor-pointer" onClick={() => setSelectedSession(session)}>{session.name}</TableCell>
+                    <TableCell className="cursor-pointer" onClick={() => setSelectedSession(session)}>{format(session.date.toDate(), "dd MMM yyyy")}</TableCell>
+                    <TableCell className="hidden sm:table-cell text-right cursor-pointer" onClick={() => setSelectedSession(session)}>{session.presentMemberIds.length} / {members.length}</TableCell>
+                    <TableCell className="text-right">
+                        <AlertDialog>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon">
+                                        <MoreHorizontal className="h-4 w-4" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handleOpenEditSessionDialog(session)}>
+                                        <Edit className="mr-2 h-4 w-4" />
+                                        Edit
+                                    </DropdownMenuItem>
+                                     <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleDownload('pdf', session)}>
+                                        <FileDown className="mr-2 h-4 w-4" />
+                                        Download PDF
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={(e) => e.preventDefault()} onClick={() => handleDownload('csv', session)}>
+                                        <FileDown className="mr-2 h-4 w-4" />
+                                        Download CSV
+                                    </DropdownMenuItem>
+                                    <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            Delete
+                                        </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This action cannot be undone. This will permanently delete the session "{session.name}".
+                                </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleDeleteSession(session.id!)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </TableCell>
                 </TableRow>
                 ))
             ) : (
                 <TableRow>
-                <TableCell colSpan={3} className="h-24 text-center">
+                <TableCell colSpan={4} className="h-24 text-center">
                     No sessions created yet.
                 </TableCell>
                 </TableRow>
