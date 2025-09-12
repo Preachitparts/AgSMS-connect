@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, FormProvider } from "react-hook-form";
 import * as z from "zod";
@@ -28,6 +29,7 @@ const formSchema = z.object({
 
 export function SendSmsForm() {
   const { toast } = useToast();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   
   const { addData: addReport } = useFirestoreCollection<Report>("reports");
@@ -41,6 +43,18 @@ export function SendSmsForm() {
       recipient: "",
     },
   });
+
+  useEffect(() => {
+    const recipientPhone = searchParams.get("recipient");
+    const recipientName = searchParams.get("name");
+    if (recipientPhone) {
+        form.setValue("recipient", recipientPhone);
+    }
+    if (recipientName) {
+        form.setValue("message", `Happy birthday, ${recipientName}! Wishing you all the best on your special day.`);
+    }
+  }, [searchParams, form]);
+
 
   const messageValue = form.watch("message");
   const isConfigured = settings && settings.clientId && settings.clientSecret && settings.senderId;

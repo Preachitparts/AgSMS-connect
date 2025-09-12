@@ -7,6 +7,9 @@ import { Cake, User } from "lucide-react";
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isWithinInterval, addDays, setYear, parseISO } from 'date-fns';
+import Link from "next/link";
+import { useSidebar } from "@/components/ui/sidebar";
+
 
 function getUpcomingBirthdays(members: Member[]): Member[] {
   const today = new Date();
@@ -36,6 +39,8 @@ function getUpcomingBirthdays(members: Member[]): Member[] {
 
 export function UpcomingBirthdays() {
   const { data: members, loading } = useFirestoreCollection<Member>("members");
+  const { setOpenMobile } = useSidebar();
+
 
   if (loading) {
       return (
@@ -67,9 +72,13 @@ export function UpcomingBirthdays() {
         {upcoming.length > 0 ? (
             upcoming.map(member => (
                 <SidebarMenuItem key={member.id}>
-                    <SidebarMenuButton size="sm" className="justify-start">
-                        <User /> <span>{member.firstName} {member.lastName}</span>
-                    </SidebarMenuButton>
+                    <Link href={`/dashboard/send/single?recipient=${encodeURIComponent(member.phone)}&name=${encodeURIComponent(member.firstName)}`}
+                          onClick={() => setOpenMobile(false)}
+                          className="w-full">
+                        <SidebarMenuButton size="sm" className="justify-start w-full">
+                            <User /> <span>{member.firstName} {member.lastName}</span>
+                        </SidebarMenuButton>
+                    </Link>
                 </SidebarMenuItem>
             ))
         ) : (
