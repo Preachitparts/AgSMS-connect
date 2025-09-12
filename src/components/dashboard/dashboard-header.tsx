@@ -39,12 +39,12 @@ export function DashboardHeader() {
       <div className="md:hidden">
         <SidebarTrigger />
       </div>
-      <div className="flex w-full items-center justify-end gap-4">
+      <div className="flex w-full items-center justify-end gap-2 md:gap-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="flex items-center gap-2 p-1 md:p-2"
+              className="flex items-center gap-2 p-1"
               aria-label="User menu"
             >
               <Avatar className="h-8 w-8">

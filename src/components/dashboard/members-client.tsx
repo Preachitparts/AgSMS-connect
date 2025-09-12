@@ -270,18 +270,18 @@ export function MembersClient() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-col gap-4 md:flex-row md:justify-between">
-           <div className="relative w-full md:max-w-sm">
+           <div className="relative w-full md:max-w-xs">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                     placeholder="Search by name, phone, location..."
-                    className="pl-9"
+                    className="pl-9 w-full"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
             </div>
-          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center">
             <Select value={sortOption} onValueChange={setSortOption}>
-                <SelectTrigger className="w-full md:w-[180px]">
+                <SelectTrigger className="w-full">
                     <SelectValue placeholder="Sort by..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -292,7 +292,7 @@ export function MembersClient() {
                 </SelectContent>
             </Select>
              <Select value={locationFilter} onValueChange={setLocationFilter}>
-                <SelectTrigger className="w-full md:w-[180px]">
+                <SelectTrigger className="w-full">
                     <SelectValue placeholder="Filter by Location" />
                 </SelectTrigger>
                 <SelectContent>
@@ -302,7 +302,7 @@ export function MembersClient() {
                 </SelectContent>
             </Select>
             <Select value={groupFilter} onValueChange={setGroupFilter}>
-                <SelectTrigger className="w-full md:w-[180px]">
+                <SelectTrigger className="w-full">
                     <SelectValue placeholder="Filter by Group" />
                 </SelectTrigger>
                 <SelectContent>
@@ -314,7 +314,7 @@ export function MembersClient() {
             </Select>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="w-full md:w-auto">
+                <Button variant="outline" className="w-full">
                   <FileDown className="mr-2 h-4 w-4" />
                   Download
                 </Button>
@@ -326,7 +326,7 @@ export function MembersClient() {
             </DropdownMenu>
             <Dialog open={isMemberDialogOpen} onOpenChange={setIsMemberDialogOpen}>
               <DialogTrigger asChild>
-                <Button onClick={handleOpenNewMemberDialog}>
+                <Button onClick={handleOpenNewMemberDialog} className="w-full sm:w-auto">
                   <Plus className="mr-2" />
                   New Member
                 </Button>
@@ -368,10 +368,9 @@ export function MembersClient() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead>Phone Number</TableHead>
-                <TableHead className="hidden md:table-cell">Date of Birth</TableHead>
+                <TableHead className="hidden sm:table-cell">Phone</TableHead>
+                <TableHead className="hidden lg:table-cell">Birthday</TableHead>
                 <TableHead className="hidden md:table-cell">Location</TableHead>
-                <TableHead className="hidden lg:table-cell">Group</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -379,11 +378,13 @@ export function MembersClient() {
               {paginatedMembers.length > 0 ? (
                 paginatedMembers.map((member) => (
                   <TableRow key={member.id}>
-                    <TableCell className="font-medium">{member.firstName} {member.lastName}</TableCell>
-                    <TableCell>{member.phone}</TableCell>
-                    <TableCell className="hidden md:table-cell">{format(member.dob.toDate(), "dd MMMM, yyyy")}</TableCell>
+                    <TableCell className="font-medium">
+                      <div>{member.firstName} {member.lastName}</div>
+                      <div className="text-muted-foreground sm:hidden">{member.phone}</div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">{member.phone}</TableCell>
+                    <TableCell className="hidden lg:table-cell">{format(member.dob.toDate(), "dd MMMM")}</TableCell>
                     <TableCell className="hidden md:table-cell">{member.location}</TableCell>
-                    <TableCell className="hidden lg:table-cell">{groups.find(g => g.memberIds.includes(member.id!))?.name || 'N/A'}</TableCell>
                     <TableCell className="text-right">
                        <Button variant="ghost" size="icon" onClick={() => handleOpenEditMemberDialog(member)}>
                         <Edit className="h-4 w-4" />

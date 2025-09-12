@@ -18,14 +18,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { FileWarning, Trash2, Download, FileDown } from "lucide-react";
+import { FileWarning, Trash2, FileDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -117,47 +115,45 @@ export function ReportsClient() {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardContent className="p-4 flex flex-col sm:flex-row items-center gap-4">
-           <div className="flex items-center gap-4 w-full sm:w-auto">
-             <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-[180px]">
-                    <SelectValue placeholder="Filter by Status" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="sent">Sent</SelectItem>
-                    <SelectItem value="failed">Failed</SelectItem>
-                </SelectContent>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-full">
+                <SelectValue placeholder="Filter by Status" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="sent">Sent</SelectItem>
+                <SelectItem value="failed">Failed</SelectItem>
+            </SelectContent>
             </Select>
-             <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger className="w-full sm:w-[180px]">
-                    <SelectValue placeholder="Filter by Type" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">All Types</SelectItem>
-                    <SelectItem value="single">Single</SelectItem>
-                    <SelectItem value="bulk">Bulk</SelectItem>
-                    <SelectItem value="manual">Manual</SelectItem>
-                </SelectContent>
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-full">
+                <SelectValue placeholder="Filter by Type" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="single">Single</SelectItem>
+                <SelectItem value="bulk">Bulk</SelectItem>
+                <SelectItem value="manual">Manual</SelectItem>
+            </SelectContent>
             </Select>
-           </div>
-           <div className="ml-auto flex items-center gap-2 w-full sm:w-auto">
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full">
-                        <FileDown className="mr-2 h-4 w-4" />
-                        Download
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                    <DropdownMenuItem onClick={downloadPDF}>Download as PDF</DropdownMenuItem>
-                    <DropdownMenuItem onClick={downloadExcel}>Download as Excel</DropdownMenuItem>
-                </DropdownMenuContent>
+        </div>
+        <div className="flex items-center gap-2">
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full">
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Download
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+                <DropdownMenuItem onClick={downloadPDF}>Download as PDF</DropdownMenuItem>
+                <DropdownMenuItem onClick={downloadExcel}>Download as Excel</DropdownMenuItem>
+            </DropdownMenuContent>
             </DropdownMenu>
-           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
 
       <div className="rounded-md border">
@@ -166,10 +162,10 @@ export function ReportsClient() {
             <TableRow>
               <TableHead className="hidden md:table-cell">Date</TableHead>
               <TableHead>Message</TableHead>
-              <TableHead className="hidden md:table-cell">Type</TableHead>
+              <TableHead className="hidden sm:table-cell">Type</TableHead>
               <TableHead className="hidden sm:table-cell">Recipients</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-right sr-only">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -179,7 +175,7 @@ export function ReportsClient() {
                   {format(report.date.toDate(), "dd MMM yyyy, HH:mm")}
                 </TableCell>
                 <TableCell className="max-w-[150px] sm:max-w-xs truncate">{report.message}</TableCell>
-                 <TableCell className="hidden md:table-cell">
+                 <TableCell className="hidden sm:table-cell">
                   <Badge variant="secondary">{report.type}</Badge>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">{report.recipientsCount}</TableCell>
@@ -203,29 +199,31 @@ export function ReportsClient() {
           </TableBody>
         </Table>
       </div>
-       <div className="flex items-center justify-between">
-        <div className="text-sm text-muted-foreground">
-          Page {currentPage} of {totalPages}
+       {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+            <div className="text-sm text-muted-foreground">
+            Page {currentPage} of {totalPages}
+            </div>
+            <div className="flex items-center gap-2">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                >
+                    Previous
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    disabled={currentPage === totalPages}
+                >
+                    Next
+                </Button>
+            </div>
         </div>
-        <div className="flex items-center gap-2">
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage === 1}
-            >
-                Previous
-            </Button>
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage === totalPages}
-            >
-                Next
-            </Button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

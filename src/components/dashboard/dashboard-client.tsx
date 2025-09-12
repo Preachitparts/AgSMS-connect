@@ -39,7 +39,7 @@ export function DashboardClient() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Messages Sent</CardTitle>
@@ -83,7 +83,7 @@ export function DashboardClient() {
       </div>
 
        {reports.length === 0 && (
-         <Card className="flex flex-col items-center justify-center text-center gap-4 py-16">
+         <Card className="flex flex-col items-center justify-center text-center gap-4 py-16 px-4">
             <FileWarning className="w-16 h-16 text-muted-foreground/50"/>
             <h3 className="font-semibold">No Data Yet</h3>
             <p className="text-muted-foreground">Send your first SMS to see your dashboard data.</p>
@@ -110,7 +110,7 @@ export function DashboardClient() {
                     <TableRow>
                       <TableHead className="hidden sm:table-cell">Date</TableHead>
                       <TableHead>Message</TableHead>
-                      <TableHead>Type</TableHead>
+                      <TableHead className="hidden md:table-cell">Type</TableHead>
                       <TableHead className="text-right">Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -118,8 +118,8 @@ export function DashboardClient() {
                     {recentReports.map((report) => (
                       <TableRow key={report.id}>
                         <TableCell className="hidden sm:table-cell">{format(report.date.toDate(), "dd MMM, HH:mm")}</TableCell>
-                        <TableCell className="max-w-[200px] truncate">{report.message}</TableCell>
-                        <TableCell>
+                        <TableCell className="max-w-[150px] sm:max-w-[250px] truncate">{report.message}</TableCell>
+                        <TableCell className="hidden md:table-cell">
                           <Badge variant="secondary">{report.type}</Badge>
                         </TableCell>
                         <TableCell className="text-right">
@@ -142,7 +142,7 @@ export function DashboardClient() {
 function DashboardSkeleton() {
     return (
         <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Messages Sent</CardTitle>
