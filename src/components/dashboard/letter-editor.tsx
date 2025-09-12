@@ -1,45 +1,13 @@
 
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
-import dynamic from 'next/dynamic';
+import { useEffect, useMemo } from 'react';
 import 'react-quill/dist/quill.snow.css';
 
-interface LetterEditorProps {
-    value: string;
-    onChange: (value: string) => void;
-}
-
-export function LetterEditor({ value, onChange }: LetterEditorProps) {
-    const [isClient, setIsClient] = useState(false);
-
-    useEffect(() => {
-        setIsClient(true);
-    }, []);
-
-    const ReactQuill = useMemo(() => dynamic(() => import('react-quill'), { ssr: false }),[]);
-
-    const modules = {
-        toolbar: [
-          [{ 'header': [1, 2, 3, false] }],
-          ['bold', 'italic', 'underline', 'strike'],
-          [{'list': 'ordered'}, {'list': 'bullet'}, {'indent': '-1'}, {'indent': '+1'}],
-          ['link', 'image'],
-          ['clean']
-        ],
-    };
-    
-    if (!isClient) {
-        return null; 
-    }
-
-    return (
-        <ReactQuill 
-            theme="snow" 
-            value={value} 
-            onChange={onChange}
-            modules={modules}
-            className="h-full"
-        />
-    );
+// This component is no longer used and can be deleted. The logic has been moved
+// to `letter-client.tsx` to resolve a persistent client-side rendering issue.
+// This file is left to avoid breaking the build if there are any lingering imports,
+// but it should be removed in a future cleanup.
+export function LetterEditor() {
+    return null;
 }
