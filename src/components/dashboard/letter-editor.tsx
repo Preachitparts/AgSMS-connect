@@ -33,15 +33,17 @@ export function LetterEditor({ value, onChange }: LetterEditorProps) {
     ];
 
     return (
-        <div className="h-full w-full">
+        <div className="h-full w-full bg-background text-foreground">
             <ReactQuill 
                 theme="snow" 
                 value={value} 
                 onChange={onChange}
                 modules={modules}
                 formats={formats}
-                className="h-[calc(100%-42px)] bg-white text-black"
+                className="h-[calc(100%-42px)]"
             />
         </div>
     );
 }
+
+    
