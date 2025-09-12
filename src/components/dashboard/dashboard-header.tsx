@@ -1,3 +1,4 @@
+
 "use client";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -48,7 +49,7 @@ export function DashboardHeader() {
               aria-label="User menu"
             >
               <Avatar className="h-8 w-8">
-                <AvatarImage src="https://picsum.photos/100" alt="Admin" data-ai-hint="person" />
+                <AvatarImage src="https://picsum.photos/seed/admin/100/100" alt="Admin" data-ai-hint="person" />
                 <AvatarFallback>{user?.email?.charAt(0).toUpperCase() ?? 'A'}</AvatarFallback>
               </Avatar>
               <span className="hidden md:inline">{user?.email ?? 'Admin'}</span>
@@ -72,3 +73,5 @@ export function DashboardHeader() {
     </header>
   );
 }
+
+    

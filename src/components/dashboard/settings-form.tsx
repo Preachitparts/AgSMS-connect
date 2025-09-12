@@ -16,7 +16,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import Image from "next/image";
 import { Skeleton } from "../ui/skeleton";
-import placeholderImages from "@/lib/placeholder-images.json";
 
 const formSchema = z.object({
   clientId: z.string().min(1, "Client ID is required."),
@@ -64,7 +63,7 @@ export function SettingsForm() {
             churchLocation: "Accra, Ghana",
             churchEmail: "info@ag.org",
             churchPhone: "+233...",
-            churchLogoUrl: placeholderImages.defaultLogo,
+            churchLogoUrl: "https://picsum.photos/seed/agsms/200/200",
         })
     }
   }, [settings, form]);
@@ -218,3 +217,5 @@ export function SettingsForm() {
     </FormProvider>
   );
 }
+
+    

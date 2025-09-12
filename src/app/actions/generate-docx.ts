@@ -10,7 +10,24 @@ const generateLetterheadHtml = async (settings?: HubtelSettings) => {
 
     let logoHtml = '';
     if (settings.churchLogoUrl) {
-      logoHtml = `<img src="${settings.churchLogoUrl}" style="width: 80px; height: 80px; float: left; margin-right: 20px;" />`;
+      // Check if it's a data URI
+      if (settings.churchLogoUrl.startsWith('data:image')) {
+        logoHtml = `<img src="${settings.churchLogoUrl}" style="width: 80px; height: 80px; float: left; margin-right: 20px;" />`;
+      } else {
+        // If it's a regular URL, try to fetch and convert to data URI
+        try {
+          const response = await fetch(settings.churchLogoUrl);
+          const contentType = response.headers.get('content-type') || 'image/png';
+          const buffer = await response.arrayBuffer();
+          const base64 = Buffer.from(buffer).toString('base64');
+          const dataUri = `data:${contentType};base64,${base64}`;
+          logoHtml = `<img src="${dataUri}" style="width: 80px; height: 80px; float: left; margin-right: 20px;" />`;
+        } catch (error) {
+          console.error("Error fetching logo for DOCX generation:", error);
+          // Fallback to no logo if fetch fails
+          logoHtml = '';
+        }
+      }
     }
 
     const churchInfoHtml = `
