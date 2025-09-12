@@ -54,7 +54,7 @@ export function SettingsForm() {
   useEffect(() => {
     if (settings) {
       form.reset(settings);
-    } else {
+    } else if (!loading) { // Only set defaults if not loading and no settings exist
         form.reset({
             clientId: "",
             clientSecret: "",
@@ -66,7 +66,7 @@ export function SettingsForm() {
             churchLogoUrl: "https://picsum.photos/seed/agsms/200/200",
         })
     }
-  }, [settings, form]);
+  }, [settings, form, loading]);
   
   async function handleLogoUpload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -93,17 +93,27 @@ export function SettingsForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
-    if (settings) {
-        await updateData(values);
-    } else {
-        await setData(values as any);
-    }
+    try {
+        if (settings) {
+            await updateData(values);
+        } else {
+            await setData(values as any);
+        }
 
-    toast({
-        title: "Settings Saved",
-        description: "Your settings have been updated.",
-    });
-    setIsLoading(false);
+        toast({
+            title: "Settings Saved",
+            description: "Your settings have been updated successfully.",
+        });
+    } catch(e) {
+        console.error(e);
+        toast({
+            variant: "destructive",
+            title: "Save failed",
+            description: "Could not save your settings. Please try again.",
+        });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   if (loading) {
@@ -163,7 +173,7 @@ export function SettingsForm() {
             <CardHeader>
                 <CardTitle>Letterhead Configuration</CardTitle>
                 <CardDescription>
-                    These details will appear on your downloaded PDF reports.
+                    These details will appear on your downloaded PDF and Word documents.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -209,13 +219,11 @@ export function SettingsForm() {
             </CardContent>
         </Card>
 
-        <Button type="submit" disabled={isLoading || isUploading}>
+        <Button type="submit" disabled={isLoading || isUploading} className="w-full sm:w-auto">
           {(isLoading || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Save Settings
+          Save All Settings
         </Button>
       </form>
     </FormProvider>
   );
 }
-
-    

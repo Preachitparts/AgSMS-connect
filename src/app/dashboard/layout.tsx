@@ -23,6 +23,7 @@ import { signOut, onAuthStateChanged, User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { UpcomingBirthdays } from "@/components/dashboard/upcoming-birthdays";
+import { ThemeProvider } from "next-themes";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -69,30 +70,32 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <SidebarHeader className="p-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <Icons.logo className="w-8 h-8 text-sidebar-primary" />
-            <span className="text-lg font-semibold text-sidebar-foreground">AgSMS</span>
-          </Link>
-        </SidebarHeader>
-        <SidebarContent>
-          <MainNav />
-          <SidebarSeparator />
-          <UpcomingBirthdays />
-        </SidebarContent>
-        <SidebarFooter>
-          <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleSignOut}>
-              <LogOut />
-              <span>Logout</span>
-          </Button>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset>
-        <DashboardHeader />
-        <main className="p-4 md:p-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarHeader className="p-4">
+            <Link href="/dashboard" className="flex items-center gap-2">
+              <Icons.logo className="w-8 h-8 text-sidebar-primary" />
+              <span className="text-lg font-semibold text-sidebar-foreground">AgSMS</span>
+            </Link>
+          </SidebarHeader>
+          <SidebarContent>
+            <MainNav />
+            <SidebarSeparator />
+            <UpcomingBirthdays />
+          </SidebarContent>
+          <SidebarFooter>
+            <Button variant="ghost" className="w-full justify-start gap-2" onClick={handleSignOut}>
+                <LogOut />
+                <span>Logout</span>
+            </Button>
+          </SidebarFooter>
+        </Sidebar>
+        <SidebarInset>
+          <DashboardHeader />
+          <main className="p-4 md:p-6">{children}</main>
+        </SidebarInset>
+      </SidebarProvider>
+    </ThemeProvider>
   );
 }
